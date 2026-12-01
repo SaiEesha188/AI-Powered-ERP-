@@ -54,3 +54,10 @@ export function formatPhone(phone: string | null | undefined) {
   const m = /^\+91(\d{5})(\d{5})$/.exec(phone);
   return m ? `+91 ${m[1]} ${m[2]}` : phone;
 }
+
+/** Indian rupee amounts: "₹12,500" (no paise unless present). */
+export function formatMoney(value: number | string | null | undefined) {
+  if (value === null || value === undefined || value === '') return '—';
+  const n = Number(value);
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+}

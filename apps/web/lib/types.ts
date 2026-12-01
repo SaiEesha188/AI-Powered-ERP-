@@ -623,3 +623,133 @@ export interface CurriculumOverview {
 export interface ChildSyllabus {
   subjects: { id: string; name: string; coverage: Coverage; units: { id: string; name: string; topics: string[]; status: SyllabusStatus; completedOn: string | null }[] }[];
 }
+
+export interface FeeHead {
+  id: string;
+  name: string;
+  frequency: 'annual' | 'term' | 'monthly' | 'one_time';
+  seq: number;
+}
+
+export interface FeeStructureItem {
+  id: string;
+  structureId: string;
+  headId: string;
+  headName: string;
+  label: string;
+  amount: number;
+  dueDate: string;
+  seq: number;
+}
+
+export interface FeeStructure {
+  id: string;
+  classId: string;
+  className: string;
+  name: string;
+  items: FeeStructureItem[];
+  total: number;
+  students: number;
+}
+
+export type InvoiceStatus = 'open' | 'paid' | 'cancelled';
+
+export interface InvoiceLine {
+  headName: string;
+  label: string;
+  amount: number;
+  concession: number;
+  net: number;
+}
+
+export interface InvoiceRow {
+  id: string;
+  number: string;
+  studentId: string;
+  studentName: string;
+  admissionNo: string;
+  title: string;
+  dueDate: string;
+  gross: number;
+  concession: number;
+  total: number;
+  paid: number;
+  balance: number;
+  status: InvoiceStatus;
+  overdue: boolean;
+  sectionId?: string | null;
+  sectionName?: string | null;
+  className?: string | null;
+  createdAt: string;
+}
+
+export type PaymentMethod = 'cash' | 'upi' | 'card' | 'cheque' | 'bank_transfer' | 'online';
+
+export interface Payment {
+  id: string;
+  receiptNo: string;
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  paidOn: string;
+  note: string | null;
+  receivedBy: string | null;
+}
+
+export interface InvoiceDetail extends InvoiceRow {
+  lines: InvoiceLine[];
+  payments: Payment[];
+}
+
+export interface FeesSummary {
+  date: string;
+  year: string;
+  totals: { billed: number; collected: number; outstanding: number; invoices: number; overdueAmount: number; overdueInvoices: number; overdueStudents: number; collectedToday: number; paymentsToday: number };
+  byMonth: { month: string; amount: number; count: number }[];
+  byClass: { classId: string; className: string; students: number; billed: number; collected: number; outstanding: number; overdue: number }[];
+}
+
+export interface Defaulter {
+  studentId: string;
+  name: string;
+  admissionNo: string;
+  className: string | null;
+  sectionName: string | null;
+  overdue: number;
+  invoices: number;
+  oldestDue: string;
+  guardianPhone: string | null;
+}
+
+export interface ChildFees {
+  outstanding: number;
+  overdue: number;
+  nextDue: (InvoiceRow & { lines: InvoiceLine[] }) | null;
+  invoices: (InvoiceRow & { lines: InvoiceLine[] })[];
+  payments: { id: string; receiptNo: string; amount: number; method: PaymentMethod; paidOn: string; invoiceNumber: string; invoiceTitle: string }[];
+}
+
+export interface Receipt {
+  id: string;
+  receiptNo: string;
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  paidOn: string;
+  note: string | null;
+  receivedBy: string | null;
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceTitle: string;
+  invoiceTotal: number;
+  invoicePaid: number;
+  balance: number;
+  lines: InvoiceLine[];
+  studentId: string;
+  studentName: string;
+  admissionNo: string;
+  instituteName: string;
+  yearName: string;
+  className: string | null;
+  sectionName: string | null;
+}

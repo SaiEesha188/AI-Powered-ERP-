@@ -1,15 +1,15 @@
 'use client';
 
-import { Bell, BookOpen, CalendarClock, CalendarDays, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Bell, BookOpen, CalendarClock, CalendarDays, CheckCircle2, ChevronRight, IndianRupee } from 'lucide-react';
 import Link from 'next/link';
 import { useChild } from '@/components/app/child';
 import { ListCard } from '@/components/app/mobile-shell';
 import { Section } from '@/components/app/page';
 import { EVENT_TYPE } from '@/components/app/status';
 import { Badge, Skeleton } from '@/components/ui/card';
-import { cn, formatDate, relativeDay } from '@/lib/cn';
+import { cn, formatDate, formatMoney, relativeDay } from '@/lib/cn';
 import { useApi } from '@/lib/query';
-import type { CalendarEvent } from '@/lib/types';
+import type { CalendarEvent, ChildFees } from '@/lib/types';
 
 interface Summary {
   attendanceThisMonth: { percent: number | null; present: number; absent: number; late: number; marked: number };
@@ -35,6 +35,7 @@ function Ring({ value }: { value: number | null }) {
 export default function ParentHome() {
   const { child } = useChild();
   const s = useApi<Summary>(`/family/children/${child.id}/summary`);
+  const fees = useApi<ChildFees>(`/family/children/${child.id}/fees`);
   if (!s.data) return <Skeleton className="h-72 rounded-3xl" />;
   const a = s.data.attendanceThisMonth;
 
@@ -63,6 +64,17 @@ export default function ParentHome() {
           <Bell className="size-5 text-warning" />
           <span className="flex-1 text-[14.5px] font-medium">
             {s.data.unreadCirculars} new notice{s.data.unreadCirculars > 1 ? 's' : ''} from school
+          </span>
+          <ChevronRight className="size-5 text-text-3" />
+        </ListCard>
+      )}
+
+      {fees.data && fees.data.outstanding > 0 && (
+        <ListCard href="/parent/fees" className={cn('flex items-center gap-3', fees.data.overdue > 0 ? 'border-danger/40 bg-danger-soft/60' : 'border-warning/40 bg-warning-soft/60')}>
+          <IndianRupee className={cn('size-5', fees.data.overdue > 0 ? 'text-danger' : 'text-warning')} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-medium">{formatMoney(fees.data.overdue > 0 ? fees.data.overdue : fees.data.outstanding)} fees {fees.data.overdue > 0 ? 'overdue' : 'due'}</span>
+            {fees.data.nextDue && <span className="block text-[12.5px] text-text-3">{fees.data.nextDue.title} · due {formatDate(fees.data.nextDue.dueDate, { day: 'numeric', month: 'short' })}</span>}
           </span>
           <ChevronRight className="size-5 text-text-3" />
         </ListCard>
