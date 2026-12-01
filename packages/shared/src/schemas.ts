@@ -505,3 +505,17 @@ export type ApplyLeaveInput = z.infer<typeof applyLeaveSchema>;
 export type DecideLeaveInput = z.infer<typeof decideLeaveSchema>;
 export type MarkStaffAttendanceInput = z.infer<typeof markStaffAttendanceSchema>;
 export type AssignSubstitutionInput = z.infer<typeof assignSubstitutionSchema>;
+
+// --- curriculum and syllabus tracking (M10) ---
+export const syllabusUnitSchema = z.object({
+  id: z.uuid().optional(),
+  name: z.string().trim().min(2).max(120),
+  topics: z.array(z.string().trim().min(1).max(120)).max(50).default([]),
+  plannedPeriods: z.int().min(1).max(500).nullable().default(null),
+  targetDate: dateSchema.nullable().default(null),
+});
+export const setSyllabusSchema = z.object({ units: z.array(syllabusUnitSchema).max(100) });
+export const syllabusProgressSchema = z.object({ status: z.enum(['not_started', 'in_progress', 'completed']), note: z.string().trim().max(300).nullable().default(null) });
+
+export type SetSyllabusInput = z.infer<typeof setSyllabusSchema>;
+export type SyllabusProgressInput = z.infer<typeof syllabusProgressSchema>;
