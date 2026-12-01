@@ -10,3 +10,4 @@ export * from './homework.js';
 export * from './materials.js';
 export * from './circulars.js';
 export * from './exams.js';
+export * from './timetable.js';

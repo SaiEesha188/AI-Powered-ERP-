@@ -60,7 +60,8 @@ are installable web apps (manifest included) and can later be wrapped for the Pl
 
 Visual checks: `node scripts/screenshots.mjs <phone> <admin|teacher|parent> <routes>` in `apps/web`
 captures desktop and phone screenshots; `scripts/demo-activity.mjs` adds a week of demo activity and
-`scripts/demo-exams.mjs` a published unit test plus a mid-term in marks entry.
+`scripts/demo-exams.mjs` a published unit test plus a mid-term in marks entry; `scripts/demo-timetable.mjs` a bell
+schedule, timetables, an approved leave and a substitution.
 
 ## Commands
 
@@ -127,6 +128,7 @@ the names in `packages/shared/src/notifications.ts`.
 | 9 Circulars | COM-01, 03 | `/circulars`, `/inbox` |
 | 10 Dashboards, reports | RPT-01, 02, ATT-08 | `/dashboards/*`, `/reports/*?format=csv\|xlsx`, `/family/children/:id/summary` |
 | 11 Exams, marks, report cards (V1) | EX-01..04, MK-01..05, BR-07 | `/exams`, `/exams/papers/:id/marks`, `/exams/:id/report-cards`, `/report-cards/:id`, `/family/children/:id/report-cards` |
+| 12 Timetable, staff attendance, leave, substitutions (V1) | ACA-03/04, M09 | `/timetable/*`, `/me/timetable`, `/staff-attendance`, `/leave/*`, `/me/leave`, `/family/children/:id/timetable` |
 
 ### Not built yet
 
@@ -134,5 +136,5 @@ the names in `packages/shared/src/notifications.ts`.
 - Push notifications (needs the mobile app); student logins (USR-06); period-wise attendance
   (needs the timetable, ACA-03/04); payment gateway and fees (M16, Version 1).
 - Production adapters: S3 for files, a DLT-registered SMS provider (only the console sender exists).
-- Version 1 modules still to come: staff attendance and leave, curriculum tracking, timetable, AI.
+- Version 1 modules still to come: curriculum tracking, fees, AI.
 - Report cards as PDF (they are web pages shared by link today).

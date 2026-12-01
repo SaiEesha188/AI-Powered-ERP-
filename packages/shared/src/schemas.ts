@@ -469,3 +469,39 @@ export type CreateExamInput = z.infer<typeof createExamSchema>;
 export type UpdateExamInput = z.infer<typeof updateExamSchema>;
 export type UpdatePaperInput = z.infer<typeof updatePaperSchema>;
 export type EnterMarksInput = z.infer<typeof enterMarksSchema>;
+
+// --- timetable, staff attendance, leave and substitutions (ACA-03/04, M09) ---
+const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');
+export const periodSlotSchema = z
+  .object({ label: z.string().trim().min(1).max(40), startTime: timeSchema, endTime: timeSchema, isBreak: z.boolean().default(false) })
+  .refine((s) => s.endTime > s.startTime, { message: 'endTime must be after startTime', path: ['endTime'] });
+export const periodSlotsSchema = z.object({ slots: z.array(periodSlotSchema).max(20) });
+export const timetableEntrySchema = z.object({ dayOfWeek: z.int().min(1).max(7), slotId: z.uuid(), subjectId: z.uuid(), staffId: z.uuid().nullable().default(null), room: z.string().trim().max(40).nullable().default(null) });
+export const setTimetableSchema = z.object({ entries: z.array(timetableEntrySchema).max(200) });
+export const dateQuerySchema = z.object({ date: dateSchema.optional() });
+export const leaveTypeSchema = z.object({ name: z.string().trim().min(2).max(60), code: z.string().trim().min(1).max(10).toUpperCase(), daysPerYear: z.int().min(0).max(365), paid: z.boolean().default(true) });
+export const leaveTypesSchema = z.object({ types: z.array(leaveTypeSchema).min(1).max(20) });
+export const applyLeaveSchema = z
+  .object({ leaveTypeId: z.uuid(), startDate: dateSchema, endDate: dateSchema, reason: z.string().trim().min(3).max(500) })
+  .refine((l) => l.endDate >= l.startDate, { message: 'endDate cannot be before startDate', path: ['endDate'] });
+export const decideLeaveSchema = z.object({ note: z.string().trim().max(500).optional() });
+export const listLeaveQuerySchema = z.object({ status: z.enum(['pending', 'approved', 'rejected', 'cancelled']).optional(), staffId: z.uuid().optional() });
+export const markStaffAttendanceSchema = z.object({
+  date: dateSchema,
+  records: z
+    .array(z.object({ staffId: z.uuid(), status: z.enum(['present', 'absent', 'half_day', 'leave']), checkIn: timeSchema.nullable().default(null), remark: z.string().trim().max(200).nullable().default(null) }))
+    .min(1)
+    .max(500),
+});
+export const staffAttendanceReportQuerySchema = z
+  .object({ from: dateSchema, to: dateSchema, format: exportFormatSchema })
+  .refine((q) => q.to >= q.from, { message: 'to cannot be before from', path: ['to'] });
+export const assignSubstitutionSchema = z.object({ date: dateSchema, timetableEntryId: z.uuid(), substituteStaffId: z.uuid(), note: z.string().trim().max(200).nullable().default(null) });
+
+export type PeriodSlotsInput = z.infer<typeof periodSlotsSchema>;
+export type SetTimetableInput = z.infer<typeof setTimetableSchema>;
+export type LeaveTypesInput = z.infer<typeof leaveTypesSchema>;
+export type ApplyLeaveInput = z.infer<typeof applyLeaveSchema>;
+export type DecideLeaveInput = z.infer<typeof decideLeaveSchema>;
+export type MarkStaffAttendanceInput = z.infer<typeof markStaffAttendanceSchema>;
+export type AssignSubstitutionInput = z.infer<typeof assignSubstitutionSchema>;

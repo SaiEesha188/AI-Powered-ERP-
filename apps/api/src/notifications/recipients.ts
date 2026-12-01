@@ -19,6 +19,12 @@ import {
   materials,
   materialSections,
   isNotNull,
+  leaveRequests,
+  leaveTypes,
+  periodSlots,
+  substitutions,
+  timetableEntries,
+  classes,
   sections,
   staff,
   studentAttendance,
@@ -128,6 +134,44 @@ async function staffRecipients(tx: Tx, variables: Record<string, string>): Promi
     .where(and(eq(staff.status, 'active'), isNotNull(users.phone)));
   return rows.map((r) => ({ userId: r.userId, phone: r.phone!, language: 'en', channel: 'whatsapp' as const, variables }));
 }
+
+/** A single staff member (leave decisions, substitutions). */
+async function staffRecipient(tx: Tx, staffId: string, variables: Record<string, string>): Promise<Recipient[]> {
+  const [row] = await tx.select({ userId: users.id, phone: users.phone }).from(staff).innerJoin(users, eq(users.id, staff.userId)).where(eq(staff.id, staffId));
+  return row?.phone ? [{ userId: row.userId, phone: row.phone, language: 'en', channel: 'whatsapp', variables }] : [];
+}
+
+const leaveDecided: Handler = async (tx, payload) => {
+  const [row] = await tx
+    .select({ id: leaveRequests.id, staffId: leaveRequests.staffId, staffName: users.name, leaveType: leaveTypes.name, startDate: leaveRequests.startDate, endDate: leaveRequests.endDate, status: leaveRequests.status, note: leaveRequests.decisionNote })
+    .from(leaveRequests)
+    .innerJoin(staff, eq(staff.id, leaveRequests.staffId))
+    .innerJoin(users, eq(users.id, staff.userId))
+    .innerJoin(leaveTypes, eq(leaveTypes.id, leaveRequests.leaveTypeId))
+    .where(eq(leaveRequests.id, payload.leaveRequestId as string));
+  if (!row) return { recipients: [] };
+  const dates = row.startDate === row.endDate ? shortDate(row.startDate) : `${shortDate(row.startDate)} to ${shortDate(row.endDate)}`;
+  const variables = { staffName: row.staffName.split(' ')[0]!, leaveType: row.leaveType.toLowerCase(), dates, decision: row.status, note: row.note ?? '' };
+  return { sourceType: 'leave_request', sourceId: row.id, recipients: await staffRecipient(tx, row.staffId, variables), forceImmediate: true };
+};
+
+const substitutionAssigned: Handler = async (tx, payload) => {
+  const [row] = await tx
+    .select({ id: substitutions.id, date: substitutions.date, substituteStaffId: substitutions.substituteStaffId, absentName: users.name, period: periodSlots.label, sectionName: sections.name, className: classes.name, subjectName: subjects.name })
+    .from(substitutions)
+    .innerJoin(timetableEntries, eq(timetableEntries.id, substitutions.timetableEntryId))
+    .innerJoin(periodSlots, eq(periodSlots.id, timetableEntries.slotId))
+    .innerJoin(sections, eq(sections.id, timetableEntries.sectionId))
+    .innerJoin(classes, eq(classes.id, sections.classId))
+    .innerJoin(subjects, eq(subjects.id, timetableEntries.subjectId))
+    .innerJoin(staff, eq(staff.id, substitutions.absentStaffId))
+    .innerJoin(users, eq(users.id, staff.userId))
+    .where(eq(substitutions.id, payload.substitutionId as string));
+  if (!row) return { recipients: [] };
+  const [sub] = await tx.select({ name: users.name }).from(staff).innerJoin(users, eq(users.id, staff.userId)).where(eq(staff.id, row.substituteStaffId));
+  const variables = { staffName: sub?.name.split(' ')[0] ?? '', date: shortDate(row.date), period: row.period, sectionName: `${row.className} ${row.sectionName}`, subjectName: row.subjectName, absentName: row.absentName };
+  return { sourceType: 'substitution', sourceId: row.id, recipients: await staffRecipient(tx, row.substituteStaffId, variables), forceImmediate: true };
+};
 
 /** One message per person even when they have several children (calendar, circulars). */
 export function onePerPerson(list: Recipient[]): Recipient[] {
@@ -268,6 +312,8 @@ const reportCardPublished: Handler = async (tx, payload, institute) => {
 
 /** Steps that add events register their handler here. */
 export const HANDLERS: Partial<Record<NotificationEventType, Handler>> = {
+  'leave.decided': leaveDecided,
+  'substitution.assigned': substitutionAssigned,
   'attendance.absent': absent,
   'calendar.published': calendarPublished,
   'homework.posted': homeworkPosted,
