@@ -1,18 +1,22 @@
 'use client';
 
-import { CalendarDays, ExternalLink, FileText, Library } from 'lucide-react';
-import { useState } from 'react';
+import { BookMarked, CalendarDays, Check, ExternalLink, FileText, Library } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useChild } from '@/components/app/child';
 import { EVENT_TYPE } from '@/components/app/status';
-import { EmptyState, Skeleton } from '@/components/ui/card';
+import { EmptyState, Progress, Skeleton } from '@/components/ui/card';
 import { Tabs } from '@/components/ui/overlay';
 import { fileUrl } from '@/lib/api';
 import { addDays, cn, formatDate, todayLocal } from '@/lib/cn';
 import { useApi } from '@/lib/query';
-import type { CalendarEvent, Material } from '@/lib/types';
+import type { CalendarEvent, ChildSyllabus, Material } from '@/lib/types';
 
 export default function ParentLearn() {
   const [tab, setTab] = useState('materials');
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted) setTab(wanted);
+  }, []);
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold tracking-tight">Learn & plan</h1>
@@ -20,11 +24,12 @@ export default function ParentLearn() {
         value={tab}
         onValueChange={setTab}
         tabs={[
-          { value: 'materials', label: 'Study material' },
-          { value: 'calendar', label: 'School calendar' },
+          { value: 'materials', label: 'Material' },
+          { value: 'syllabus', label: 'Syllabus' },
+          { value: 'calendar', label: 'Calendar' },
         ]}
       />
-      {tab === 'materials' ? <Materials /> : <Calendar />}
+      {tab === 'materials' ? <Materials /> : tab === 'syllabus' ? <Syllabus /> : <Calendar />}
     </div>
   );
 }
@@ -89,5 +94,42 @@ function Calendar() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** How far each subject has got through the year's syllabus, unit by unit. */
+function Syllabus() {
+  const { child } = useChild();
+  const data = useApi<ChildSyllabus>(`/family/children/${child.id}/syllabus`);
+  if (data.isLoading) return <Skeleton className="h-48 rounded-2xl" />;
+  const subjects = (data.data?.subjects ?? []).filter((s) => s.units.length);
+  if (!subjects.length) return <EmptyState icon={BookMarked} title="Syllabus not published yet" description="Teachers tick off each chapter here as the class covers it." />;
+  return (
+    <div className="space-y-5">
+      {subjects.map((s) => (
+        <section key={s.id} className="rounded-2xl border border-border bg-surface p-4 shadow-soft">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold">{s.name}</h2>
+            <span className="text-[12.5px] tabular-nums text-text-3">
+              {s.coverage.completed}/{s.coverage.total} done
+            </span>
+          </div>
+          <div className="mt-2">
+            <Progress value={s.coverage.percent ?? 0} tone="brand" />
+          </div>
+          <ol className="mt-3 space-y-2">
+            {s.units.map((u, i) => (
+              <li key={u.id} className="flex items-start gap-2.5">
+                <span className={cn('mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold', u.status === 'completed' ? 'bg-success text-white' : u.status === 'in_progress' ? 'bg-info-soft text-info' : 'bg-surface-2 text-text-3')}>{u.status === 'completed' ? <Check className="size-3" /> : i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn('block text-[14px]', u.status === 'completed' ? 'text-text-2' : 'font-medium')}>{u.name}</span>
+                  <span className="block text-[12px] text-text-3">{u.status === 'completed' && u.completedOn ? `Done ${formatDate(u.completedOn, { day: 'numeric', month: 'short' })}` : u.status === 'in_progress' ? 'Being taught now' : u.topics.join(' · ')}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
   );
 }

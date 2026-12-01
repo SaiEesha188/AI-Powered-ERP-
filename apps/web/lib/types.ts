@@ -580,3 +580,46 @@ export interface StaffAttendanceReport {
   workingDays: number;
   staff: { staffId: string; name: string; designation: string; present: number; absent: number; halfDay: number; leave: number; unmarked: number; percent: number | null }[];
 }
+
+export type SyllabusStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface SyllabusUnit {
+  id: string;
+  classId: string;
+  subjectId: string;
+  seq: number;
+  name: string;
+  topics: string[];
+  plannedPeriods: number | null;
+  targetDate: string | null;
+}
+
+export interface Coverage {
+  total: number;
+  completed: number;
+  inProgress: number;
+  behind: number;
+  percent: number | null;
+}
+
+export interface SyllabusPlan {
+  class: { id: string; name: string };
+  subject: { id: string; name: string };
+  sections: { id: string; name: string }[];
+  units: (SyllabusUnit & { sections: { sectionId: string; sectionName: string; status: SyllabusStatus; startedOn: string | null; completedOn: string | null; note: string | null }[] })[];
+}
+
+export interface SectionSyllabus {
+  section: { id: string; name: string; classId: string; className: string };
+  subjects: { id: string; name: string; teachers: string[]; coverage: Coverage; units: (SyllabusUnit & { status: SyllabusStatus; startedOn: string | null; completedOn: string | null; note: string | null })[] }[];
+}
+
+export interface CurriculumOverview {
+  date: string;
+  totals: { combinations: number; planned: number; averagePercent: number | null; behind: number };
+  rows: ({ sectionId: string; sectionName: string; classId: string; className: string; subjectId: string; subjectName: string } & Coverage)[];
+}
+
+export interface ChildSyllabus {
+  subjects: { id: string; name: string; coverage: Coverage; units: { id: string; name: string; topics: string[]; status: SyllabusStatus; completedOn: string | null }[] }[];
+}
