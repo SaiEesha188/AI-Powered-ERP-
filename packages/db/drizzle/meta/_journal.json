@@ -169,6 +169,20 @@
       "when": 1796144955469,
       "tag": "0023_curriculum_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796145587917,
+      "tag": "0024_fees",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796145593587,
+      "tag": "0025_fees_rls",
+      "breakpoints": true
     }
   ]
 }

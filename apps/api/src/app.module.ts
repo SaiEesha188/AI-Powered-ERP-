@@ -12,6 +12,7 @@ import { CoreModule } from './core/core.module.js';
 import { CurriculumModule } from './curriculum/curriculum.module.js';
 import { ExamsModule } from './exams/exams.module.js';
 import { FamilyModule } from './family/family.module.js';
+import { FeesModule } from './fees/fees.module.js';
 import { FilesModule } from './files/files.js';
 import { HealthController } from './health.controller.js';
 import { HomeworkModule } from './homework/homework.module.js';
@@ -27,7 +28,7 @@ import { TimetableModule } from './timetable/timetable.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
-  imports: [CoreModule, AuthModule, PlatformModule, InstituteModule, RolesModule, UsersModule, CalendarModule, AuditModule, StaffModule, AcademicsModule, FamilyModule, StudentsModule, AttendanceModule, NotificationsModule, FilesModule, HomeworkModule, MaterialsModule, CircularsModule, ReportsModule, ExamsModule, TimetableModule, CurriculumModule],
+  imports: [CoreModule, AuthModule, PlatformModule, InstituteModule, RolesModule, UsersModule, CalendarModule, AuditModule, StaffModule, AcademicsModule, FamilyModule, StudentsModule, AttendanceModule, NotificationsModule, FilesModule, HomeworkModule, MaterialsModule, CircularsModule, ReportsModule, ExamsModule, TimetableModule, CurriculumModule, FeesModule],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })

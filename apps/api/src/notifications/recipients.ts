@@ -25,6 +25,8 @@ import {
   substitutions,
   timetableEntries,
   classes,
+  invoices,
+  payments,
   sections,
   staff,
   studentAttendance,
@@ -311,9 +313,29 @@ const reportCardPublished: Handler = async (tx, payload, institute) => {
 };
 
 /** Steps that add events register their handler here. */
+const feeReceipt: Handler = async (tx, payload, institute) => {
+  const [row] = await tx
+    .select({ id: payments.id, studentId: payments.studentId, receiptNo: payments.receiptNo, amount: payments.amount, total: invoices.total, paid: invoices.paid })
+    .from(payments)
+    .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
+    .where(eq(payments.id, payload.paymentId as string));
+  if (!row) return { recipients: [] };
+  const rupees = (v: string | number) => Math.round(Number(v)).toLocaleString('en-IN');
+  const rows = await guardiansOfStudents(tx, [row.studentId]);
+  return { sourceType: 'payment', sourceId: row.id, recipients: familyRecipients(rows, institute, (g) => ({ instituteName: institute.name, amount: rupees(row.amount), studentName: g.studentName, receiptNo: row.receiptNo, balance: rupees(Number(row.total) - Number(row.paid)) })), forceImmediate: true };
+};
+
+const feeReminder: Handler = async (tx, payload, institute) => {
+  const rows = await guardiansOfStudents(tx, [payload.studentId as string]);
+  const amount = Math.round(Number(payload.amount)).toLocaleString('en-IN');
+  return { sourceType: 'student', sourceId: payload.studentId as string, recipients: familyRecipients(rows, institute, (g) => ({ studentName: g.studentName, amount, dueDate: shortDate(payload.dueDate as string), instituteName: institute.name, link: payload.link as string })) };
+};
+
 export const HANDLERS: Partial<Record<NotificationEventType, Handler>> = {
   'leave.decided': leaveDecided,
   'substitution.assigned': substitutionAssigned,
+  'fee.receipt': feeReceipt,
+  'fee.reminder': feeReminder,
   'attendance.absent': absent,
   'calendar.published': calendarPublished,
   'homework.posted': homeworkPosted,

@@ -61,7 +61,8 @@ are installable web apps (manifest included) and can later be wrapped for the Pl
 Visual checks: `node scripts/screenshots.mjs <phone> <admin|teacher|parent> <routes>` in `apps/web`
 captures desktop and phone screenshots; `scripts/demo-activity.mjs` adds a week of demo activity and
 `scripts/demo-exams.mjs` a published unit test plus a mid-term in marks entry; `scripts/demo-timetable.mjs` a bell
-schedule, timetables, an approved leave and a substitution; `scripts/demo-curriculum.mjs` syllabus plans with progress.
+schedule, timetables, an approved leave and a substitution; `scripts/demo-curriculum.mjs` syllabus plans with progress; `scripts/demo-fees.mjs` a fee structure, invoices and payments
+(adds the accountant login +919000000008).
 
 ## Commands
 
@@ -130,12 +131,13 @@ the names in `packages/shared/src/notifications.ts`.
 | 11 Exams, marks, report cards (V1) | EX-01..04, MK-01..05, BR-07 | `/exams`, `/exams/papers/:id/marks`, `/exams/:id/report-cards`, `/report-cards/:id`, `/family/children/:id/report-cards` |
 | 12 Timetable, staff attendance, leave, substitutions (V1) | ACA-03/04, M09 | `/timetable/*`, `/me/timetable`, `/staff-attendance`, `/leave/*`, `/me/leave`, `/family/children/:id/timetable` |
 | 13 Curriculum and syllabus tracking (V1) | M10 | `/curriculum/overview`, `/curriculum/classes/:id/subjects/:id`, `/curriculum/sections/:id`, `/family/children/:id/syllabus` |
+| 14 Fees (V1) | M16 | `/fees/heads`, `/fees/structures`, `/fees/invoices`, `/fees/invoices/:id/payments`, `/fees/summary`, `/fees/defaulters`, `/fees/reminders`, `/family/children/:id/fees` |
 
 ### Not built yet
 
 - Native app-store packaging of the teacher and parent apps (they run as installable web apps today).
 - Push notifications (needs the mobile app); student logins (USR-06); period-wise attendance
-  (needs the timetable, ACA-03/04); payment gateway and fees (M16, Version 1).
+  (the timetable exists; attendance is still daily); online payment gateway.
 - Production adapters: S3 for files, a DLT-registered SMS provider (only the console sender exists).
-- Version 1 modules still to come: fees, AI.
+- Version 1 modules still to come: AI copilot, online payment gateway (counter payments only today).
 - Report cards as PDF (they are web pages shared by link today).

@@ -11,6 +11,8 @@ export const NOTIFICATION_EVENTS = {
   'report_card.published': { label: 'Report card published', template: 'report_card', defaultTiming: 'immediate' },
   'leave.decided': { label: 'Leave approved or rejected', template: 'leave_decision', defaultTiming: 'immediate' },
   'substitution.assigned': { label: 'Substitution period assigned', template: 'substitution', defaultTiming: 'immediate' },
+  'fee.receipt': { label: 'Fee payment receipt', template: 'fee_receipt', defaultTiming: 'immediate' },
+  'fee.reminder': { label: 'Fee due reminder', template: 'fee_reminder', defaultTiming: 'immediate' },
 } as const satisfies Record<string, { label: string; template: string; defaultTiming: 'immediate' | 'digest' }>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;
@@ -98,6 +100,23 @@ MESSAGE_TEMPLATES.substitution = {
   bodies: {
     en: 'Hi {{staffName}}, please take {{period}} on {{date}} for {{sectionName}} ({{subjectName}}) in place of {{absentName}}.',
     hi: 'नमस्ते {{staffName}}, कृपया {{date}} को {{sectionName}} ({{subjectName}}) का {{period}} {{absentName}} के स्थान पर लें।',
+  },
+};
+
+MESSAGE_TEMPLATES.fee_receipt = {
+  whatsappName: 'fee_receipt_v1',
+  params: ['instituteName', 'amount', 'studentName', 'receiptNo', 'balance'],
+  bodies: {
+    en: '{{instituteName}} has received Rs {{amount}} towards fees for {{studentName}}. Receipt {{receiptNo}}. Balance due: Rs {{balance}}.',
+    hi: '{{instituteName}} को {{studentName}} की फीस के लिए Rs {{amount}} प्राप्त हुए। रसीद {{receiptNo}}। शेष बकाया: Rs {{balance}}।',
+  },
+};
+MESSAGE_TEMPLATES.fee_reminder = {
+  whatsappName: 'fee_reminder_v1',
+  params: ['studentName', 'amount', 'dueDate', 'instituteName', 'link'],
+  bodies: {
+    en: 'Fee reminder: Rs {{amount}} for {{studentName}} was due on {{dueDate}} at {{instituteName}}. Please pay at the school office. Details: {{link}}',
+    hi: 'फीस अनुस्मारक: {{instituteName}} में {{studentName}} के लिए Rs {{amount}} की फीस {{dueDate}} को देय थी। कृपया विद्यालय कार्यालय में भुगतान करें। विवरण: {{link}}',
   },
 };
 

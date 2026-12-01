@@ -519,3 +519,37 @@ export const syllabusProgressSchema = z.object({ status: z.enum(['not_started', 
 
 export type SetSyllabusInput = z.infer<typeof setSyllabusSchema>;
 export type SyllabusProgressInput = z.infer<typeof syllabusProgressSchema>;
+
+// --- fees (M16) ---
+const money = z.number().min(0).max(100_000_000);
+export const feeHeadSchema = z.object({ id: z.uuid().optional(), name: z.string().trim().min(2).max(60), frequency: z.enum(['annual', 'term', 'monthly', 'one_time']).default('term') });
+export const feeHeadsSchema = z.object({ heads: z.array(feeHeadSchema).min(1).max(30) });
+export const feeStructureItemSchema = z.object({ id: z.uuid().optional(), headId: z.uuid(), label: z.string().trim().min(1).max(60), amount: money, dueDate: dateSchema });
+export const feeStructureSchema = z.object({ classId: z.uuid(), name: z.string().trim().min(2).max(80), items: z.array(feeStructureItemSchema).min(1).max(60) });
+export const updateFeeStructureSchema = feeStructureSchema.omit({ classId: true });
+export const assignFeesSchema = z.object({ studentIds: z.array(z.uuid()).max(2000).optional() });
+export const concessionSchema = z.object({ concessionPercent: z.number().min(0).max(100), concessionNote: z.string().trim().max(200).nullable().default(null) });
+export const listInvoicesQuerySchema = z.object({
+  status: z.enum(['open', 'overdue', 'paid', 'cancelled']).optional(),
+  sectionId: z.uuid().optional(),
+  studentId: z.uuid().optional(),
+  q: z.string().trim().max(80).optional(),
+});
+export const recordPaymentSchema = z.object({
+  amount: z.number().positive().max(100_000_000),
+  method: z.enum(['cash', 'upi', 'card', 'cheque', 'bank_transfer', 'online']),
+  reference: z.string().trim().max(80).nullable().default(null),
+  paidOn: dateSchema.optional(),
+  note: z.string().trim().max(200).nullable().default(null),
+});
+export const feeRemindersSchema = z.object({ sectionId: z.uuid().optional(), overdueOnly: z.boolean().default(true) });
+export const defaultersQuery2Schema = z.object({ sectionId: z.uuid().optional(), format: exportFormatSchema });
+
+export type FeeHeadsInput = z.infer<typeof feeHeadsSchema>;
+export type FeeStructureInput = z.infer<typeof feeStructureSchema>;
+export type UpdateFeeStructureInput = z.infer<typeof updateFeeStructureSchema>;
+export type AssignFeesInput = z.infer<typeof assignFeesSchema>;
+export type ConcessionInput = z.infer<typeof concessionSchema>;
+export type ListInvoicesQuery = z.infer<typeof listInvoicesQuerySchema>;
+export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
+export type FeeRemindersInput = z.infer<typeof feeRemindersSchema>;

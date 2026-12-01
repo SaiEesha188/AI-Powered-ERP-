@@ -12,3 +12,4 @@ export * from './circulars.js';
 export * from './exams.js';
 export * from './timetable.js';
 export * from './curriculum.js';
+export * from './fees.js';
