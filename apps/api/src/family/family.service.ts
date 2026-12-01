@@ -1,4 +1,4 @@
-import { academicYears, and, asc, classes, enrollments, eq, guardians, inArray, sections, studentGuardians, students, type Tx } from '@erp/db';
+import { academicYears, and, asc, classes, enrollments, eq, guardians, inArray, or, sections, sql, studentGuardians, students, type Tx } from '@erp/db';
 import { AppError } from '@erp/shared';
 import { Injectable } from '@nestjs/common';
 import { currentTenant } from '../common/request-context.js';
@@ -29,16 +29,16 @@ export class FamilyService {
         id: students.id,
         name: students.name,
         admissionNo: students.admissionNo,
-        relation: studentGuardians.relation,
+        relation: sql<string>`coalesce(${studentGuardians.relation}::text, 'self')`,
         sectionId: sections.id,
         sectionName: sections.name,
         className: classes.name,
         classId: classes.id,
         rollNo: enrollments.rollNo,
       })
-      .from(guardians)
-      .innerJoin(studentGuardians, eq(studentGuardians.guardianId, guardians.id))
-      .innerJoin(students, eq(students.id, studentGuardians.studentId))
+      .from(students)
+      .leftJoin(guardians, eq(guardians.userId, userId))
+      .leftJoin(studentGuardians, and(eq(studentGuardians.studentId, students.id), eq(studentGuardians.guardianId, guardians.id)))
       .leftJoin(
         enrollments,
         and(
@@ -48,7 +48,8 @@ export class FamilyService {
       )
       .leftJoin(sections, eq(sections.id, enrollments.sectionId))
       .leftJoin(classes, eq(classes.id, sections.classId))
-      .where(and(eq(guardians.userId, userId), eq(students.status, 'active')))
+      // A guardian through their link; a student with a login (USR-06) through students.user_id.
+      .where(and(or(sql`${studentGuardians.guardianId} is not null`, eq(students.userId, userId)), eq(students.status, 'active')))
       .orderBy(asc(students.name));
   }
 

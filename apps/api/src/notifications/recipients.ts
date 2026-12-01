@@ -26,6 +26,9 @@ import {
   timetableEntries,
   classes,
   invoices,
+  gateEntries,
+  ptmBookings,
+  ptmSlots,
   payments,
   sections,
   staff,
@@ -331,11 +334,39 @@ const feeReminder: Handler = async (tx, payload, institute) => {
   return { sourceType: 'student', sourceId: payload.studentId as string, recipients: familyRecipients(rows, institute, (g) => ({ studentName: g.studentName, amount, dueDate: shortDate(payload.dueDate as string), instituteName: institute.name, link: payload.link as string })) };
 };
 
+const birthday: Handler = async (tx, payload, institute) => {
+  const rows = await guardiansOfStudents(tx, [payload.studentId as string]);
+  return { sourceType: 'student', sourceId: payload.studentId as string, recipients: familyRecipients(rows, institute, (g) => ({ studentName: g.studentName.split(' ')[0]!, instituteName: institute.name })), forceImmediate: true };
+};
+
+const pickup: Handler = async (tx, payload, institute) => {
+  const [row] = await tx.select({ id: gateEntries.id, studentId: gateEntries.studentId, name: gateEntries.name, inAt: gateEntries.inAt }).from(gateEntries).where(eq(gateEntries.id, payload.entryId as string));
+  if (!row?.studentId) return { recipients: [] };
+  const time = new Intl.DateTimeFormat('en-IN', { timeZone: institute.timezone, hour: 'numeric', minute: '2-digit' }).format(row.inAt);
+  const rows = await guardiansOfStudents(tx, [row.studentId]);
+  return { sourceType: 'gate_entry', sourceId: row.id, recipients: familyRecipients(rows, institute, (g) => ({ studentName: g.studentName, byName: row.name, time, instituteName: institute.name })), forceImmediate: true };
+};
+
+const ptmBooked: Handler = async (tx, payload) => {
+  const [row] = await tx
+    .select({ id: ptmBookings.id, staffId: ptmSlots.staffId, studentName: students.name, date: ptmSlots.date, time: ptmSlots.startTime })
+    .from(ptmBookings)
+    .innerJoin(ptmSlots, eq(ptmSlots.id, ptmBookings.slotId))
+    .innerJoin(students, eq(students.id, ptmBookings.studentId))
+    .where(eq(ptmBookings.id, payload.bookingId as string));
+  if (!row) return { recipients: [] };
+  const [teacher] = await tx.select({ name: users.name }).from(staff).innerJoin(users, eq(users.id, staff.userId)).where(eq(staff.id, row.staffId));
+  return { sourceType: 'ptm_booking', sourceId: row.id, recipients: await staffRecipient(tx, row.staffId, { staffName: teacher?.name.split(' ')[0] ?? '', studentName: row.studentName, date: shortDate(row.date), time: row.time }), forceImmediate: true };
+};
+
 export const HANDLERS: Partial<Record<NotificationEventType, Handler>> = {
   'leave.decided': leaveDecided,
   'substitution.assigned': substitutionAssigned,
   'fee.receipt': feeReceipt,
   'fee.reminder': feeReminder,
+  'student.birthday': birthday,
+  'student.pickup': pickup,
+  'ptm.booked': ptmBooked,
   'attendance.absent': absent,
   'calendar.published': calendarPublished,
   'homework.posted': homeworkPosted,

@@ -19,9 +19,8 @@ export const notificationEvents = pgTable(
       .references(() => institutes.id, { onDelete: 'cascade' }),
     type: text().notNull(),
     payload: jsonb().$type<Record<string, unknown>>().notNull(),
-    actorId: uuid('actor_id')
-      .notNull()
-      .references(() => users.id),
+    /** Null for events raised by scheduled jobs (birthdays). */
+    actorId: uuid('actor_id').references(() => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     processedAt: timestamp('processed_at', { withTimezone: true }),
     error: text(),

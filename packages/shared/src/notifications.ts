@@ -13,6 +13,9 @@ export const NOTIFICATION_EVENTS = {
   'substitution.assigned': { label: 'Substitution period assigned', template: 'substitution', defaultTiming: 'immediate' },
   'fee.receipt': { label: 'Fee payment receipt', template: 'fee_receipt', defaultTiming: 'immediate' },
   'fee.reminder': { label: 'Fee due reminder', template: 'fee_reminder', defaultTiming: 'immediate' },
+  'student.birthday': { label: 'Birthday wishes', template: 'birthday', defaultTiming: 'immediate' },
+  'student.pickup': { label: 'Early pickup recorded at the gate', template: 'pickup', defaultTiming: 'immediate' },
+  'ptm.booked': { label: 'PTM slot booked', template: 'ptm_booked', defaultTiming: 'immediate' },
 } as const satisfies Record<string, { label: string; template: string; defaultTiming: 'immediate' | 'digest' }>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;
@@ -117,6 +120,31 @@ MESSAGE_TEMPLATES.fee_reminder = {
   bodies: {
     en: 'Fee reminder: Rs {{amount}} for {{studentName}} was due on {{dueDate}} at {{instituteName}}. Please pay at the school office. Details: {{link}}',
     hi: 'फीस अनुस्मारक: {{instituteName}} में {{studentName}} के लिए Rs {{amount}} की फीस {{dueDate}} को देय थी। कृपया विद्यालय कार्यालय में भुगतान करें। विवरण: {{link}}',
+  },
+};
+
+MESSAGE_TEMPLATES.birthday = {
+  whatsappName: 'birthday_v1',
+  params: ['studentName', 'instituteName'],
+  bodies: {
+    en: 'Happy birthday, {{studentName}}! Warm wishes from everyone at {{instituteName}}.',
+    hi: 'जन्मदिन मुबारक हो, {{studentName}}! {{instituteName}} की ओर से हार्दिक शुभकामनाएँ।',
+  },
+};
+MESSAGE_TEMPLATES.pickup = {
+  whatsappName: 'pickup_v1',
+  params: ['studentName', 'byName', 'time', 'instituteName'],
+  bodies: {
+    en: '{{studentName}} left {{instituteName}} at {{time}} with {{byName}}. If this is unexpected, call the school at once.',
+    hi: '{{studentName}} {{time}} बजे {{byName}} के साथ {{instituteName}} से गए। यदि यह अपेक्षित नहीं है, तो तुरंत विद्यालय को फ़ोन करें।',
+  },
+};
+MESSAGE_TEMPLATES.ptm_booked = {
+  whatsappName: 'ptm_booked_v1',
+  params: ['staffName', 'studentName', 'date', 'time'],
+  bodies: {
+    en: 'Hi {{staffName}}, the family of {{studentName}} has booked a PTM slot with you on {{date}} at {{time}}.',
+    hi: 'नमस्ते {{staffName}}, {{studentName}} के परिवार ने {{date}} को {{time}} बजे आपके साथ PTM स्लॉट बुक किया है।',
   },
 };
 

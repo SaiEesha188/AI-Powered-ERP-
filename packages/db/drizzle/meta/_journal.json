@@ -183,6 +183,27 @@
       "when": 1796145593587,
       "tag": "0025_fees_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796147167515,
+      "tag": "0026_campus",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796147184473,
+      "tag": "0027_campus_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796148050302,
+      "tag": "0028_student_login",
+      "breakpoints": true
     }
   ]
 }

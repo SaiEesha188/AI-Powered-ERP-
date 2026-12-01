@@ -26,6 +26,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { SmsSender } from '../auth/sms.js';
 import { loadInstitute, localDate, nextLocalTime } from '../common/institute.js';
 import { APP_DB, SYSTEM_DB } from '../core/core.module.js';
+import { DailyJobs } from './daily-jobs.js';
 import { HANDLERS } from './recipients.js';
 import { SendError, WhatsAppSender } from './whatsapp.js';
 
@@ -53,9 +54,11 @@ export class NotificationEngine {
     @Inject(APP_DB) private readonly appDb: Db,
     private readonly whatsapp: WhatsAppSender,
     private readonly sms: SmsSender,
+    private readonly daily: DailyJobs,
   ) {}
 
   async runOnce(now = new Date()) {
+    await this.daily.run(now);
     const events = await this.processEvents(now);
     const deliveries = await this.processDeliveries(now);
     return { events, deliveries };
@@ -74,7 +77,7 @@ export class NotificationEngine {
       for (const event of batch) {
         let error: string | null = null;
         try {
-          await withTenant(this.appDb, { instituteId: event.instituteId, userId: event.actorId }, (tx) => this.expand(tx, event, now));
+          await withTenant(this.appDb, { instituteId: event.instituteId, userId: event.actorId ?? '' }, (tx) => this.expand(tx, event, now));
         } catch (e) {
           error = (e as Error).message;
           this.logger.error(`event ${event.id} (${event.type}) failed: ${error}`);

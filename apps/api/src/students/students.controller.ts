@@ -11,6 +11,8 @@ import {
   updateGuardianLinkSchema,
   type UpdateStudentInput,
   updateStudentSchema,
+  type StudentLoginInput,
+  studentLoginSchema,
 } from '@erp/shared';
 import {
   BadRequestException,
@@ -76,6 +78,19 @@ export class StudentsController {
   @RequirePermissions('students.manage')
   update(@Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(updateStudentSchema)) body: UpdateStudentInput) {
     return this.students.update(id, body);
+  }
+
+  @Post(':id/login')
+  @RequirePermissions('students.manage', 'users.manage')
+  setLogin(@Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(studentLoginSchema)) body: StudentLoginInput) {
+    return this.students.setLogin(id, body.phone);
+  }
+
+  @Delete(':id/login')
+  @RequirePermissions('students.manage', 'users.manage')
+  @HttpCode(204)
+  async removeLogin(@Param('id', ParseUUIDPipe) id: string) {
+    await this.students.removeLogin(id);
   }
 
   @Post(':id/guardians')

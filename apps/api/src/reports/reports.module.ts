@@ -11,6 +11,13 @@ import {
   desc,
   enrollments,
   eq,
+  gateEntries,
+  invoices,
+  leaveRequests,
+  payments,
+  staffAttendance,
+  substitutions,
+  timetableEntries,
   gte,
   guardians,
   homework,
@@ -48,7 +55,7 @@ import { CalendarModule } from '../calendar/calendar.module.js';
 import { CalendarEventsService } from '../calendar/calendar-events.service.js';
 import { RequireInstitute, RequirePermissions } from '../common/decorators.js';
 import { exportTable } from '../common/export.js';
-import { addDays, loadInstitute, localDate } from '../common/institute.js';
+import { addDays, isoWeekday, loadInstitute, localDate } from '../common/institute.js';
 import { currentTenant } from '../common/request-context.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { AuditService, TenantDb } from '../core/core.module.js';
@@ -210,6 +217,63 @@ export class DashboardsService {
     });
   }
 
+  /**
+   * The office's daily checklist (product doc: "daily office checklist"): what is done and what
+   * still needs a hand today, each with a link into the right screen.
+   */
+  officeChecklist() {
+    return this.tenantDb.run(async (tx) => {
+      const institute = await loadInstitute(tx);
+      const today = localDate(institute.timezone);
+      const dayOfWeek = isoWeekday(today);
+      const items: { key: string; label: string; done: boolean; count: number; detail: string; href: string }[] = [];
+
+      const daily = await this.attendance.dailySummary(today);
+      items.push({ key: 'student_attendance', label: 'Student attendance taken', done: daily.totals.sections > 0 && daily.totals.sectionsMarked === daily.totals.sections, count: daily.totals.sections - daily.totals.sectionsMarked, detail: `${daily.totals.sectionsMarked} of ${daily.totals.sections} sections marked`, href: '/admin/attendance' });
+
+      const [staffRow] = await tx
+        .select({ total: sql<number>`count(*)`.mapWith(Number), marked: sql<number>`count(${staffAttendance.id})`.mapWith(Number) })
+        .from(staff)
+        .leftJoin(staffAttendance, and(eq(staffAttendance.staffId, staff.id), eq(staffAttendance.date, today)))
+        .where(eq(staff.status, 'active'));
+      items.push({ key: 'staff_attendance', label: 'Staff register done', done: staffRow!.total > 0 && staffRow!.marked === staffRow!.total, count: staffRow!.total - staffRow!.marked, detail: `${staffRow!.marked} of ${staffRow!.total} staff marked`, href: '/admin/staff-attendance' });
+
+      const [leave] = await tx.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(leaveRequests).where(eq(leaveRequests.status, 'pending'));
+      items.push({ key: 'leave', label: 'Leave requests decided', done: (leave?.n ?? 0) === 0, count: leave?.n ?? 0, detail: leave?.n ? `${leave.n} waiting for approval` : 'Nothing pending', href: '/admin/staff-attendance?tab=leave' });
+
+      const absentIds = (await tx.select({ id: staffAttendance.staffId }).from(staffAttendance).where(and(eq(staffAttendance.date, today), inArray(staffAttendance.status, ['absent', 'leave', 'half_day'])))).map((r) => r.id);
+      let uncovered = 0;
+      if (absentIds.length) {
+        const periods = await tx.select({ id: timetableEntries.id }).from(timetableEntries).where(and(eq(timetableEntries.dayOfWeek, dayOfWeek), inArray(timetableEntries.staffId, absentIds)));
+        const covered = periods.length ? (await tx.select({ id: substitutions.timetableEntryId }).from(substitutions).where(and(eq(substitutions.date, today), inArray(substitutions.timetableEntryId, periods.map((p) => p.id))))).length : 0;
+        uncovered = periods.length - covered;
+      }
+      items.push({ key: 'cover', label: 'Absent teachers covered', done: uncovered === 0, count: uncovered, detail: absentIds.length ? `${absentIds.length} absent · ${uncovered} period${uncovered === 1 ? '' : 's'} without cover` : 'Nobody absent', href: `/admin/timetable?tab=cover&date=${today}` });
+
+      const [circ] = await tx.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(announcements).where(eq(announcements.status, 'pending_approval'));
+      items.push({ key: 'circulars', label: 'Circulars approved', done: (circ?.n ?? 0) === 0, count: circ?.n ?? 0, detail: circ?.n ? `${circ.n} waiting for approval` : 'Nothing pending', href: '/admin/circulars' });
+
+      const [fees] = await tx.select({ overdue: sql<number>`count(distinct ${invoices.studentId}) filter (where ${invoices.status} = 'open' and ${invoices.dueDate} < ${today})`.mapWith(Number) }).from(invoices);
+      const [collected] = await tx.select({ amount: sql<number>`coalesce(sum(${payments.amount}), 0)`.mapWith(Number), n: sql<number>`count(*)`.mapWith(Number) }).from(payments).where(eq(payments.paidOn, today));
+      items.push({ key: 'fees', label: 'Fee counter', done: (fees?.overdue ?? 0) === 0, count: fees?.overdue ?? 0, detail: `${collected?.n ?? 0} receipt${collected?.n === 1 ? '' : 's'} today (Rs ${Math.round(collected?.amount ?? 0).toLocaleString('en-IN')}) · ${fees?.overdue ?? 0} student${fees?.overdue === 1 ? '' : 's'} overdue`, href: '/admin/fees?tab=defaulters' });
+
+      const birthdays = await tx
+        .select({ id: students.id, name: students.name, sectionName: sections.name, className: classes.name })
+        .from(students)
+        .leftJoin(enrollments, and(eq(enrollments.studentId, students.id), eq(enrollments.status, 'active'), inArray(enrollments.academicYearId, tx.select({ id: academicYears.id }).from(academicYears).where(eq(academicYears.isCurrent, true)))))
+        .leftJoin(sections, eq(sections.id, enrollments.sectionId))
+        .leftJoin(classes, eq(classes.id, sections.classId))
+        .where(and(eq(students.status, 'active'), sql`extract(month from ${students.dob}) = ${Number(today.slice(5, 7))}`, sql`extract(day from ${students.dob}) = ${Number(today.slice(8, 10))}`))
+        .orderBy(asc(students.name));
+      items.push({ key: 'birthdays', label: 'Birthdays today', done: true, count: birthdays.length, detail: birthdays.length ? birthdays.map((b) => `${b.name}${b.className ? ` (${b.className} ${b.sectionName})` : ''}`).join(', ') + ' · wished on WhatsApp' : 'None today', href: '/admin/students' });
+
+      const [gate] = await tx.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(gateEntries).where(and(isNull(gateEntries.outAt), eq(gateEntries.kind, 'visitor')));
+      items.push({ key: 'gate', label: 'Visitors signed out', done: (gate?.n ?? 0) === 0, count: gate?.n ?? 0, detail: gate?.n ? `${gate.n} visitor${gate.n === 1 ? '' : 's'} still inside` : 'Nobody inside', href: '/admin/gate' });
+
+      return { date: today, done: items.filter((i) => i.done).length, total: items.length, items };
+    });
+  }
+
   /** Parent app home for one child (RPT-01 parent dashboard). */
   child(studentId: string) {
     return this.tenantDb.run(async (tx) => {
@@ -266,6 +330,12 @@ export class DashboardsController {
   @RequirePermissions('reports.view', 'students.view')
   institute() {
     return this.dashboards.institute();
+  }
+
+  @Get('office-checklist')
+  @RequirePermissions('reports.view')
+  officeChecklist() {
+    return this.dashboards.officeChecklist();
   }
 
   @Get('teacher')

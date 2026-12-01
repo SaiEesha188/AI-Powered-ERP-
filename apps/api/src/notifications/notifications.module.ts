@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { CONFIG, type Config } from '../config.js';
+import { DailyJobs } from './daily-jobs.js';
 import { NotificationEngine } from './engine.js';
 import {
   AutomationRulesController,
@@ -14,7 +15,7 @@ import { NotificationWorker } from './worker.js';
 @Global()
 @Module({
   controllers: [MessagesController, AutomationRulesController, WhatsAppWebhookController, PlatformUsageController],
-  providers: [
+  providers: [DailyJobs, 
     NotificationsService,
     NotificationEngine,
     NotificationWorker,

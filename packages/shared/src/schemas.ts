@@ -553,3 +553,32 @@ export type ConcessionInput = z.infer<typeof concessionSchema>;
 export type ListInvoicesQuery = z.infer<typeof listInvoicesQuerySchema>;
 export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
 export type FeeRemindersInput = z.infer<typeof feeRemindersSchema>;
+
+// --- student logins (USR-06), PTM slots, gate register ---
+export const studentLoginSchema = z.object({ phone: phoneSchema });
+export const createPtmSlotsSchema = z
+  .object({
+    staffIds: z.array(z.uuid()).min(1).max(200),
+    date: dateSchema,
+    from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM'),
+    to: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM'),
+    minutes: z.int().min(5).max(60).default(10),
+    capacity: z.int().min(1).max(20).default(1),
+  })
+  .refine((s) => s.to > s.from, { message: 'to must be after from', path: ['to'] });
+export const ptmBookSchema = z.object({ note: z.string().trim().max(200).nullable().default(null) });
+export const gateCheckInSchema = z.object({
+  kind: z.enum(['visitor', 'early_pickup', 'late_arrival']).default('visitor'),
+  name: z.string().trim().min(2).max(80),
+  phone: phoneSchema.nullable().default(null),
+  purpose: z.string().trim().max(200).nullable().default(null),
+  toMeet: z.string().trim().max(80).nullable().default(null),
+  studentId: z.uuid().nullable().default(null),
+  badgeNo: z.string().trim().max(20).nullable().default(null),
+  note: z.string().trim().max(300).nullable().default(null),
+});
+
+export type StudentLoginInput = z.infer<typeof studentLoginSchema>;
+export type CreatePtmSlotsInput = z.infer<typeof createPtmSlotsSchema>;
+export type PtmBookInput = z.infer<typeof ptmBookSchema>;
+export type GateCheckInInput = z.infer<typeof gateCheckInSchema>;

@@ -329,6 +329,27 @@ export class StudentsService {
       );
   }
 
+  /** USR-06: a login for the student themselves, with the student role; they see only their own record. */
+  async setLogin(id: string, phone: string) {
+    const name = await this.tenantDb.run(async (tx) => (await this.detail(tx, id)).name);
+    // Same path as guardians: the global identity comes from the system connection, the role is
+    // granted here (student is not an office-assignable role).
+    const identity = await findOrCreateUserByPhone(this.systemDb, { phone, name });
+    return this.tenantDb.run(async (tx) => {
+      await assignRole(tx, { instituteId: currentTenant().instituteId, userId: identity.id, roleCode: 'student' });
+      await tx.update(students).set({ userId: identity.id }).where(eq(students.id, id));
+      await this.audit.record(tx, { action: 'student.login', entity: 'student', entityId: id, after: { userId: identity.id } });
+      return { userId: identity.id, phone };
+    });
+  }
+
+  removeLogin(id: string) {
+    return this.tenantDb.run(async (tx) => {
+      await tx.update(students).set({ userId: null }).where(eq(students.id, id));
+      await this.audit.record(tx, { action: 'student.login.remove', entity: 'student', entityId: id });
+    });
+  }
+
   private async nextAdmissionNo(tx: Tx) {
     // Serialise numbering per institute so concurrent admissions don't pick the same number.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('admission_no:' || ${currentTenant().instituteId}))`);
