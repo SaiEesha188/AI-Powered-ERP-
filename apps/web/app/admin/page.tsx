@@ -11,7 +11,7 @@ import { buttonStyles } from '@/components/ui/button';
 import { Avatar, Badge, Card, CardBody, CardHeader, EmptyState, Progress, Skeleton, StatCard } from '@/components/ui/card';
 import { cn, formatDate, percent, relativeDay } from '@/lib/cn';
 import { useApi } from '@/lib/query';
-import type { CalendarEvent } from '@/lib/types';
+import type { CalendarEvent, OfficeChecklist } from '@/lib/types';
 
 interface PrincipalDashboard {
   date: string;
@@ -44,6 +44,7 @@ export default function OverviewPage() {
   const { me, can, term } = useApp();
   const principal = useApi<PrincipalDashboard>(can('attendance.view') ? '/dashboards/principal' : null, { refetchInterval: 60_000 });
   const institute = useApi<InstituteDashboard>(can('students.view') ? '/dashboards/institute' : null);
+  const checklist = useApi<OfficeChecklist>('/dashboards/office-checklist', { refetchInterval: 60_000 });
   const daily = useApi<AttendanceSummary>(principal.data ? `/attendance/reports/daily?date=${principal.data.date}` : null);
   const p = principal.data;
   const a = p?.attendance;
@@ -77,6 +78,25 @@ export default function OverviewPage() {
           Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[124px] rounded-[var(--radius-card)]" />)
         )}
       </div>
+
+      {checklist.data && (
+        <Card className="mt-6">
+          <CardHeader title="Today’s office checklist" description={`${checklist.data.done} of ${checklist.data.total} done`} action={<Progress value={(checklist.data.done / checklist.data.total) * 100} tone={checklist.data.done === checklist.data.total ? 'success' : 'brand'} className="w-32" />} />
+          <ul className="grid gap-x-6 gap-y-1 px-6 pb-5 sm:grid-cols-2 xl:grid-cols-4">
+            {checklist.data.items.map((i) => (
+              <li key={i.key}>
+                <Link href={i.href} className="flex items-start gap-2.5 rounded-xl px-2 py-2 hover:bg-surface-2">
+                  {i.done ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <Clock3 className="mt-0.5 size-4 shrink-0 text-warning" />}
+                  <span className="min-w-0">
+                    <span className={cn('block text-[13.5px] font-medium', i.done && 'text-text-2')}>{i.label}</span>
+                    <span className="block truncate text-[12px] text-text-3" title={i.detail}>{i.detail}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">

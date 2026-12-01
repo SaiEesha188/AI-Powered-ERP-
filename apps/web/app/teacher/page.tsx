@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BookMarked, BookOpenCheck, CalendarClock, CalendarOff, CheckCircle2, ChevronRight, ClipboardCheck, PenLine, Sun } from 'lucide-react';
+import { Bell, BookMarked, BookOpenCheck, CalendarClock, CalendarHeart, CalendarOff, CheckCircle2, ChevronRight, ClipboardCheck, PenLine, Sun } from 'lucide-react';
 import Link from 'next/link';
 import { Section } from '@/components/app/page';
 import { ListCard } from '@/components/app/mobile-shell';
@@ -68,6 +68,9 @@ export default function TeacherToday() {
         </Link>
         <Link href="/teacher/syllabus" className={cn(buttonStyles({ variant: 'outline', size: 'xl' }), 'h-auto flex-col gap-1.5 py-4')}>
           <BookMarked className="size-6 text-accent" /> Syllabus
+        </Link>
+        <Link href="/teacher/ptm" className={cn(buttonStyles({ variant: 'outline', size: 'xl' }), 'h-auto flex-col gap-1.5 py-4')}>
+          <CalendarHeart className="size-6 text-danger" /> PTM
         </Link>
         <Link href="/teacher/leave" className={cn(buttonStyles({ variant: 'outline', size: 'xl' }), 'h-auto flex-col gap-1.5 py-4')}>
           <CalendarOff className="size-6 text-warning" /> Leave

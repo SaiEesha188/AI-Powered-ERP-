@@ -11,13 +11,13 @@ export function experiencesFor(m: Membership): Experience[] {
   // Any role that is neither teaching nor family (admin, principal, custom office roles) uses the portal.
   if (codes.some((c) => !TEACHING.has(c) && !FAMILY.has(c))) out.push('admin');
   if (codes.some((c) => TEACHING.has(c))) out.push('teacher');
-  if (codes.includes('parent')) out.push('parent');
+  if (codes.includes('parent') || codes.includes('student')) out.push('parent');
   return out;
 }
 
 export const EXPERIENCE_LABEL: Record<Experience, { title: string; description: string }> = {
   admin: { title: 'School office', description: 'Dashboards, students, staff, calendar and circulars' },
   teacher: { title: 'Teacher', description: 'Attendance, homework and your classes' },
-  parent: { title: 'Parent', description: 'Your children’s attendance, homework and notices' },
+  parent: { title: 'Family', description: 'Attendance, homework, results, fees and notices' },
   platform: { title: 'Platform console', description: 'Institutes, plans, usage and onboarding' },
 };

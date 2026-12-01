@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Cake, CalendarCheck2, HeartPulse, MessageCircle, MoreHorizontal, Pencil, Phone, Plus, Star, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Cake, CalendarCheck2, HeartPulse, KeyRound, MessageCircle, MoreHorizontal, Pencil, Phone, Plus, Star, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { use, useState } from 'react';
 import { useApp } from '@/components/app/context';
@@ -8,7 +8,8 @@ import { ATTENDANCE } from '@/components/app/status';
 import { AddGuardianDialog, EditStudentSheet, EnrollDialog } from '@/components/app/student-actions';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Avatar, Badge, Card, CardBody, CardHeader, Skeleton } from '@/components/ui/card';
-import { DropdownMenu, MenuItem, MenuSeparator } from '@/components/ui/overlay';
+import { Dialog, DropdownMenu, MenuItem, MenuSeparator } from '@/components/ui/overlay';
+import { Field, Input } from '@/components/ui/form';
 import { api } from '@/lib/api';
 import { cn, formatDate, formatPhone, percent, todayLocal } from '@/lib/cn';
 import { useApi, useMutate } from '@/lib/query';
@@ -83,6 +84,7 @@ export default function StudentProfilePage({ params }: { params: Promise<{ id: s
                 <Button size="sm" onClick={() => setDialog('edit')}>
                   <Pencil className="size-4" /> Edit
                 </Button>
+                {can('users.manage') && <StudentLogin studentId={s.id} />}
               </>
             )}
           </div>
@@ -247,6 +249,33 @@ export default function StudentProfilePage({ params }: { params: Promise<{ id: s
       {dialog === 'edit' && <EditStudentSheet student={s} onClose={() => setDialog(null)} />}
       {dialog === 'enroll' && <EnrollDialog student={s} onClose={() => setDialog(null)} />}
       {dialog === 'guardian' && <AddGuardianDialog student={s} onClose={() => setDialog(null)} />}
+    </>
+  );
+}
+
+/** USR-06: give the student their own sign-in; they see only their own record in the family app. */
+function StudentLogin({ studentId }: { studentId: string }) {
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState('');
+  const set = useMutate((body: object) => api(`/students/${studentId}/login`, { method: 'POST', body }), { success: 'Student login created; they sign in with an OTP on that number', onSuccess: () => (setOpen(false), setPhone('')) });
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <KeyRound className="size-4" /> Student login
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Student login"
+        description="The student signs in with an OTP on this number and sees only their own attendance, homework, results and timetable."
+        footer={
+          <Button onClick={() => set.mutate({ phone })} loading={set.isPending} disabled={!/^\+[1-9]\d{7,14}$/.test(phone)}>
+            Create login
+          </Button>
+        }
+      >
+        <Field label="Mobile number" hint="International format">{(id) => <Input id={id} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91…" autoFocus />}</Field>
+      </Dialog>
     </>
   );
 }

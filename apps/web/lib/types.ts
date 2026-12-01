@@ -753,3 +753,86 @@ export interface Receipt {
   className: string | null;
   sectionName: string | null;
 }
+
+export interface PtmEvent {
+  id: string;
+  title: string;
+  description: string | null;
+  startDate: string;
+  endDate: string;
+  scope: string;
+  slots: number;
+  teachers: number;
+  bookings: number;
+}
+
+export interface PtmBooking {
+  id: string;
+  slotId: string;
+  studentId: string;
+  studentName: string;
+  note: string | null;
+  className: string | null;
+  sectionName: string | null;
+}
+
+export interface PtmSlot {
+  id: string;
+  eventId: string;
+  staffId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  capacity: number;
+}
+
+export interface PtmEventDetail {
+  event: { id: string; title: string; startDate: string; endDate: string };
+  teachers: { staffId: string; staffName: string; slots: (PtmSlot & { staffName: string; bookings: PtmBooking[] })[] }[];
+}
+
+export interface MyPtm {
+  eventId: string;
+  title: string;
+  date: string;
+  slots: (PtmSlot & { title: string; bookings: PtmBooking[] })[];
+}
+
+export interface ChildPtm {
+  id: string;
+  title: string;
+  description: string | null;
+  startDate: string;
+  endDate: string;
+  teachers: {
+    staffId: string;
+    name: string;
+    booking: { id: string; slotId: string; note: string | null; slot?: PtmSlot } | null;
+    slots: { id: string; date: string; startTime: string; endTime: string; free: number }[];
+  }[];
+}
+
+export type GateKind = 'visitor' | 'early_pickup' | 'late_arrival';
+
+export interface GateEntry {
+  id: string;
+  kind: GateKind;
+  name: string;
+  phone: string | null;
+  purpose: string | null;
+  toMeet: string | null;
+  studentId: string | null;
+  studentName: string | null;
+  badgeNo: string | null;
+  inAt: string;
+  outAt: string | null;
+  note: string | null;
+  loggedBy: string | null;
+}
+
+export interface OfficeChecklist {
+  date: string;
+  done: number;
+  total: number;
+  items: { key: string; label: string; done: boolean; count: number; detail: string; href: string }[];
+}

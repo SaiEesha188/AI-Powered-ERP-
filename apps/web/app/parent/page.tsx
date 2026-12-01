@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BookOpen, CalendarClock, CalendarDays, CheckCircle2, ChevronRight, IndianRupee } from 'lucide-react';
+import { Bell, BookOpen, CalendarClock, CalendarDays, CalendarHeart, CheckCircle2, ChevronRight, IndianRupee } from 'lucide-react';
 import Link from 'next/link';
 import { useChild } from '@/components/app/child';
 import { ListCard } from '@/components/app/mobile-shell';
@@ -9,7 +9,7 @@ import { EVENT_TYPE } from '@/components/app/status';
 import { Badge, Skeleton } from '@/components/ui/card';
 import { cn, formatDate, formatMoney, relativeDay } from '@/lib/cn';
 import { useApi } from '@/lib/query';
-import type { CalendarEvent, ChildFees } from '@/lib/types';
+import type { CalendarEvent, ChildFees, ChildPtm } from '@/lib/types';
 
 interface Summary {
   attendanceThisMonth: { percent: number | null; present: number; absent: number; late: number; marked: number };
@@ -36,6 +36,7 @@ export default function ParentHome() {
   const { child } = useChild();
   const s = useApi<Summary>(`/family/children/${child.id}/summary`);
   const fees = useApi<ChildFees>(`/family/children/${child.id}/fees`);
+  const ptm = useApi<ChildPtm[]>(`/family/children/${child.id}/ptm`);
   if (!s.data) return <Skeleton className="h-72 rounded-3xl" />;
   const a = s.data.attendanceThisMonth;
 
@@ -75,6 +76,19 @@ export default function ParentHome() {
           <span className="min-w-0 flex-1">
             <span className="block text-[14.5px] font-medium">{formatMoney(fees.data.overdue > 0 ? fees.data.overdue : fees.data.outstanding)} fees {fees.data.overdue > 0 ? 'overdue' : 'due'}</span>
             {fees.data.nextDue && <span className="block text-[12.5px] text-text-3">{fees.data.nextDue.title} · due {formatDate(fees.data.nextDue.dueDate, { day: 'numeric', month: 'short' })}</span>}
+          </span>
+          <ChevronRight className="size-5 text-text-3" />
+        </ListCard>
+      )}
+
+      {ptm.data?.[0] && (
+        <ListCard href="/parent/ptm" className="flex items-center gap-3 border-brand/30 bg-brand-soft/50">
+          <CalendarHeart className="size-5 text-brand" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-medium">{ptm.data[0].teachers.every((t) => t.booking) && ptm.data[0].teachers.length ? 'PTM slots booked' : 'Book your PTM slots'}</span>
+            <span className="block text-[12.5px] text-text-3">
+              {ptm.data[0].title} · {relativeDay(ptm.data[0].startDate)}
+            </span>
           </span>
           <ChevronRight className="size-5 text-text-3" />
         </ListCard>
