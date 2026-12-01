@@ -3,8 +3,10 @@
 import {
   BarChart3,
   BookOpen,
+  CalendarClock,
   CalendarDays,
   ClipboardPen,
+  UserRoundCheck,
   ClipboardCheck,
   FileText,
   GraduationCap,
@@ -50,6 +52,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/students', label: (t) => `${t.student}s`, icon: GraduationCap, needs: ['students.view'] },
       { href: '/admin/staff', label: () => 'Staff', icon: Users, needs: ['staff.view'] },
+      { href: '/admin/staff-attendance', label: () => 'Staff attendance & leave', icon: UserRoundCheck, needs: ['staff_attendance.view'] },
       { href: '/admin/access', label: () => 'Users & roles', icon: ShieldCheck, needs: ['users.view', 'roles.view'] },
     ],
   },
@@ -58,6 +61,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/classes', label: (t) => `${t.class}es & subjects`, icon: FileText, needs: ['academics.view'] },
       { href: '/admin/calendar', label: () => 'Calendar', icon: CalendarDays, needs: ['calendar.view'] },
+      { href: '/admin/timetable', label: () => 'Timetable', icon: CalendarClock, needs: ['academics.view'] },
       { href: '/admin/exams', label: (t) => `${t.exam}s & report cards`, icon: ClipboardPen, needs: ['exams.view'] },
       { href: '/admin/materials', label: () => 'Materials', icon: Library, needs: ['materials.view'] },
       { href: '/admin/circulars', label: () => 'Circulars', icon: Megaphone, needs: ['comms.view'] },

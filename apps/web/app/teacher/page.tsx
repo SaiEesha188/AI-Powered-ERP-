@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BookOpenCheck, CheckCircle2, ChevronRight, ClipboardCheck, PenLine, Sun } from 'lucide-react';
+import { Bell, BookOpenCheck, CalendarClock, CalendarOff, CheckCircle2, ChevronRight, ClipboardCheck, PenLine, Sun } from 'lucide-react';
 import Link from 'next/link';
 import { Section } from '@/components/app/page';
 import { ListCard } from '@/components/app/mobile-shell';
@@ -63,6 +63,12 @@ export default function TeacherToday() {
       </Section>
 
       <div className="grid grid-cols-2 gap-3">
+        <Link href="/teacher/timetable" className={cn(buttonStyles({ variant: 'outline', size: 'xl' }), 'h-auto flex-col gap-1.5 py-4')}>
+          <CalendarClock className="size-6 text-brand" /> Timetable
+        </Link>
+        <Link href="/teacher/leave" className={cn(buttonStyles({ variant: 'outline', size: 'xl' }), 'h-auto flex-col gap-1.5 py-4')}>
+          <CalendarOff className="size-6 text-warning" /> Leave
+        </Link>
         <Link href="/teacher/homework/new" className={cn(buttonStyles({ variant: 'outline', size: 'xl' }), 'h-auto flex-col gap-1.5 py-4')}>
           <PenLine className="size-6 text-accent" /> Post homework
         </Link>

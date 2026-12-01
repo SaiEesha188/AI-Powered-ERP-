@@ -463,3 +463,120 @@ export interface ChildResult {
   grade: string | null;
   passed: boolean;
 }
+
+export interface PeriodSlot {
+  id: string;
+  seq: number;
+  label: string;
+  startTime: string;
+  endTime: string;
+  isBreak: boolean;
+}
+
+export interface TimetableEntry {
+  id: string;
+  sectionId: string;
+  sectionName: string;
+  className: string;
+  dayOfWeek: number;
+  slotId: string;
+  subjectId: string;
+  subjectName: string;
+  staffId: string | null;
+  staffName: string | null;
+  room: string | null;
+}
+
+export interface SectionTimetable {
+  section: { id: string; name: string; classId: string; className: string };
+  days: number[];
+  slots: PeriodSlot[];
+  entries: TimetableEntry[];
+}
+
+export interface MyTimetable {
+  staffId: string;
+  date: string;
+  dayOfWeek: number;
+  days: number[];
+  slots: PeriodSlot[];
+  entries: TimetableEntry[];
+  covering: (TimetableEntry & { slotLabel: string; startTime: string; endTime: string; substitutionId: string; absentName: string | null; note: string | null })[];
+  coveredBy: { entryId: string; substituteName: string | null }[];
+}
+
+export interface CoverSheet {
+  date: string;
+  dayOfWeek: number;
+  working: boolean;
+  slots: PeriodSlot[];
+  absent: {
+    staffId: string;
+    name: string;
+    status: string;
+    periods: {
+      entryId: string;
+      slotId: string;
+      slotLabel: string;
+      startTime: string;
+      sectionId: string;
+      sectionName: string;
+      subjectName: string;
+      substitution: { id: string; staffId: string; name: string | null } | null;
+      suggestions: { staffId: string; name: string; periodsToday: number }[];
+    }[];
+  }[];
+}
+
+export interface LeaveType {
+  id: string;
+  name: string;
+  code: string;
+  daysPerYear: number;
+  paid: boolean;
+}
+
+export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface LeaveRequest {
+  id: string;
+  staffId: string;
+  staffName: string;
+  leaveTypeId: string;
+  leaveType: string;
+  leaveCode: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: LeaveStatus;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+}
+
+export interface LeaveBalance {
+  leaveTypeId: string;
+  name: string;
+  code: string;
+  daysPerYear: number;
+  used: number;
+  pending: number;
+  remaining: number;
+}
+
+export type StaffAttendanceStatus = 'present' | 'absent' | 'half_day' | 'leave';
+
+export interface StaffAttendanceDay {
+  date: string;
+  working: boolean;
+  totals: { staff: number; marked: number; present: number; absent: number; halfDay: number; leave: number };
+  staff: { staffId: string; name: string; designation: string; employeeCode: string | null; status: StaffAttendanceStatus | null; checkIn: string | null; remark: string | null; leaveRequestId: string | null; approvedLeave: string | null }[];
+}
+
+export interface StaffAttendanceReport {
+  from: string;
+  to: string;
+  workingDays: number;
+  staff: { staffId: string; name: string; designation: string; present: number; absent: number; halfDay: number; leave: number; unmarked: number; percent: number | null }[];
+}

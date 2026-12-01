@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BookOpen, CalendarDays, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Bell, BookOpen, CalendarClock, CalendarDays, CheckCircle2, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useChild } from '@/components/app/child';
 import { ListCard } from '@/components/app/mobile-shell';
@@ -67,6 +67,14 @@ export default function ParentHome() {
           <ChevronRight className="size-5 text-text-3" />
         </ListCard>
       )}
+
+      <ListCard href="/parent/timetable" className="flex items-center gap-3">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+          <CalendarClock className="size-5" />
+        </span>
+        <span className="flex-1 text-[14.5px] font-medium">Today’s timetable</span>
+        <ChevronRight className="size-5 text-text-3" />
+      </ListCard>
 
       <Section title="Homework due" action={<Link href="/parent/homework" className="text-[13px] font-medium text-brand">See all</Link>}>
         {s.data.pendingHomework.length === 0 ? (
