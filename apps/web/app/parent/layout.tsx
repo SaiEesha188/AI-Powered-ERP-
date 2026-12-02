@@ -6,6 +6,7 @@ import { ChildProvider, ChildSwitcher, useChild } from '@/components/app/child';
 import { AppProvider } from '@/components/app/context';
 import { useUnread } from '@/components/app/inbox';
 import { MobileShell } from '@/components/app/mobile-shell';
+import { PushPrompt } from '@/components/app/push-prompt';
 import { UserMenu } from '@/components/app/user-menu';
 
 function Header() {
@@ -39,6 +40,7 @@ function Shell({ children }: { children: ReactNode }) {
         { href: '/parent/learn', label: 'Learn', icon: Library },
       ]}
     >
+      <PushPrompt what="Attendance alerts, homework, notices, results and fee receipts, even when the app is closed." />
       {children}
     </MobileShell>
   );

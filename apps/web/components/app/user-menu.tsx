@@ -7,6 +7,7 @@ import { Avatar } from '@/components/ui/card';
 import { DropdownMenu, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/overlay';
 import { api } from '@/lib/api';
 import { formatPhone } from '@/lib/cn';
+import { disablePush } from '@/lib/push';
 import { setSession, updateSession } from '@/lib/session';
 import { setTheme, type Theme, useTheme } from '@/lib/theme';
 import { useApp } from './context';
@@ -39,6 +40,8 @@ export function UserMenu({ compact }: { compact?: boolean }) {
   const client = useQueryClient();
 
   async function signOut() {
+    // This device should stop getting this person's pushes once they sign out.
+    await disablePush().catch(() => undefined);
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
     setSession(null);
     client.clear();

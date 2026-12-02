@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { AppProvider, useApp } from '@/components/app/context';
 import { useUnread } from '@/components/app/inbox';
 import { MobileShell } from '@/components/app/mobile-shell';
+import { PushPrompt } from '@/components/app/push-prompt';
 import { UserMenu } from '@/components/app/user-menu';
 import { useAutoSync, useOnline, usePendingAttendance } from '@/lib/offline';
 import { useSession } from '@/lib/session';
@@ -54,6 +55,7 @@ function Shell({ children }: { children: ReactNode }) {
         { href: '/teacher/inbox', label: 'Inbox', icon: Bell, badge: unread },
       ]}
     >
+      <PushPrompt what="Notices, substitution periods, leave decisions and PTM bookings arrive even when the app is closed." />
       {children}
     </MobileShell>
   );
