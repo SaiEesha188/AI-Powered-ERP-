@@ -151,6 +151,7 @@ the names in `packages/shared/src/notifications.ts`.
 | 15 Campus: PTM slots, gate register, birthdays, office checklist, student logins | product doc, USR-06 | `/ptm/*`, `/me/ptm`, `/gate`, `/dashboards/office-checklist`, `/students/:id/login`, `/family/children/:id/ptm` |
 | 16 AI assistant (M19) | BRD §AI | `/ai/status`, `/ai/ask` (office copilot over live data), `/ai/remarks/:cardId`, `/ai/circular-draft` |
 | 17 PDFs and online fee payment | report cards, receipts; Razorpay or a console stand-in | `/report-cards/:id/pdf`, `/fees/receipts/:id/pdf` and the family equivalents |
+| 18 Academic years and year-end promotion | CAL-01, ACA-05 | `/academic-years`, `/academic-years/:id/promotion-plan`, `/academic-years/:id/promote` |
 
 ### Not built yet
 
