@@ -32,6 +32,8 @@ export default async function setup(project: TestProject) {
     OTP_MAX_PER_HOUR: '5',
     NOTIFICATIONS_WORKER: 'off',
     RATE_LIMIT_PER_MINUTE: '0',
+    VAPID_PUBLIC_KEY: 'test-public-key',
+    VAPID_PRIVATE_KEY: 'test-private-key',
     AUTH_RATE_LIMIT_PER_MINUTE: '0',
     WHATSAPP_APP_SECRET: 'test-whatsapp-app-secret',
     WHATSAPP_VERIFY_TOKEN: 'test-verify-token',

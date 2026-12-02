@@ -41,6 +41,10 @@ const envSchema = z
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(30),
     /** Set when a reverse proxy (nginx, a load balancer) sits in front, so client IPs are read from X-Forwarded-For. */
     TRUST_PROXY: z.coerce.boolean().default(false),
+    /** Web Push for the installed apps; generate with node apps/api/scripts/vapid-keys.mjs. Off when unset. */
+    VAPID_PUBLIC_KEY: z.string().optional(),
+    VAPID_PRIVATE_KEY: z.string().optional(),
+    VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
     /** Turns on the AI assistant (office copilot, remark and circular drafts). Off when unset. */
     ANTHROPIC_API_KEY: z.string().optional(),
     /** Online fee payments: 'console' simulates a gateway for development; 'razorpay' needs the keys below. */

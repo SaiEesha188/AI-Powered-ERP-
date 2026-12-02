@@ -27,6 +27,7 @@ import { SmsSender } from '../auth/sms.js';
 import { loadInstitute, localDate, nextLocalTime } from '../common/institute.js';
 import { APP_DB, SYSTEM_DB } from '../core/core.module.js';
 import { DailyJobs } from './daily-jobs.js';
+import { PushService } from './push.js';
 import { HANDLERS } from './recipients.js';
 import { SendError, WhatsAppSender } from './whatsapp.js';
 
@@ -55,6 +56,7 @@ export class NotificationEngine {
     private readonly whatsapp: WhatsAppSender,
     private readonly sms: SmsSender,
     private readonly daily: DailyJobs,
+    private readonly push: PushService,
   ) {}
 
   async runOnce(now = new Date()) {
@@ -174,6 +176,9 @@ export class NotificationEngine {
     }
     const text = renderTemplate(first.templateKey, first.language, variables);
     const ids = rows.map((r) => r.id);
+    // The installed apps get the same text as a push, whatever happens to the WhatsApp/SMS send.
+    const link = variables.link ? safePath(variables.link) : '/';
+    await this.push.notifyUser(first.recipientUserId, { title: variables.instituteName ?? 'School update', body: text, url: link, tag: first.digestKey ?? first.messageId });
     const attempts = first.attempts + 1;
     try {
       let ref: string;
@@ -271,4 +276,14 @@ export function monthBounds(at: Date) {
   const from = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
   const to = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1));
   return { from, to };
+}
+
+/** Pushes open a path inside the web app; a full link to it is reduced to its path. */
+function safePath(link: string) {
+  try {
+    const url = new URL(link);
+    return url.pathname + url.search;
+  } catch {
+    return link.startsWith('/') ? link : '/';
+  }
 }

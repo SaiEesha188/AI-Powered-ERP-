@@ -14,3 +14,4 @@ export * from './timetable.js';
 export * from './curriculum.js';
 export * from './fees.js';
 export * from './campus.js';
+export * from './push.js';

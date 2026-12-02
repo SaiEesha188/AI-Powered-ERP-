@@ -65,6 +65,17 @@ schedule, timetables, an approved leave and a substitution; `scripts/demo-curric
 (adds the accountant login +919000000008); `scripts/demo-campus.mjs` a PTM with slots, gate entries, a birthday and a
 student login (+919000000009).
 
+## Push notifications
+
+The teacher and parent apps are installable web apps, and once installed they receive Web Push
+on Android (Chrome) and desktop browsers without an app store. Generate a key pair with
+`node apps/api/scripts/vapid-keys.mjs`, put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+`VAPID_SUBJECT` in `.env`, and the apps show a one-time "Turn on notifications" card. Every message
+the notification engine sends (absence alerts, homework digests, notices, results, receipts, leave
+decisions, substitutions) also goes to the person's subscribed devices, and tapping it opens the
+right page. Push is an extra channel: WhatsApp and SMS behave as before. iOS needs the app added to
+the Home Screen (Safari 16.4+); subscriptions a browser drops are forgotten automatically.
+
 ## Online fee payment
 
 `PAYMENT_PROVIDER=console` (default) simulates the gateway so the parent app's "Pay online" works in
@@ -180,6 +191,6 @@ the names in `packages/shared/src/notifications.ts`.
 
 - Native app-store packaging of the teacher and parent apps (they run as installable web apps today).
 - Push notifications (needs the mobile app).
-- Native app-store packaging and push notifications (the apps are installable web apps today).
+- Native app-store packaging (the apps are installable web apps with push today).
 - Period-wise attendance: teachers take a register per timetable period from their day view; the daily register (period 0) still drives alerts and reports.
 - Report cards as PDF (they are web pages shared by link today).

@@ -604,3 +604,12 @@ export type ConfirmOrderInput = z.infer<typeof confirmOrderSchema>;
 // --- year-end promotion (ACA-05) ---
 export const promoteSchema = z.object({ detainedStudentIds: z.array(z.uuid()).max(5000).default([]) });
 export type PromoteInput = z.infer<typeof promoteSchema>;
+
+// --- web push ---
+export const pushSubscribeSchema = z.object({
+  endpoint: z.url().max(2000),
+  keys: z.object({ p256dh: z.string().min(10).max(500), auth: z.string().min(5).max(200) }),
+  userAgent: z.string().max(200).nullable().default(null),
+});
+export const pushUnsubscribeSchema = z.object({ endpoint: z.url().max(2000) });
+export type PushSubscribeInput = z.infer<typeof pushSubscribeSchema>;

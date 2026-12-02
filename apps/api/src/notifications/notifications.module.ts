@@ -9,13 +9,21 @@ import {
   WhatsAppWebhookController,
 } from './notifications.controller.js';
 import { NotificationsService } from './notifications.service.js';
+import { ConsolePushSender, PushSender, PushService, WebPushSender } from './push.js';
+import { PushController } from './push.controller.js';
 import { ConsoleWhatsAppSender, MetaWhatsAppSender, WhatsAppSender } from './whatsapp.js';
 import { NotificationWorker } from './worker.js';
 
 @Global()
 @Module({
-  controllers: [MessagesController, AutomationRulesController, WhatsAppWebhookController, PlatformUsageController],
-  providers: [DailyJobs, 
+  controllers: [MessagesController, AutomationRulesController, WhatsAppWebhookController, PlatformUsageController, PushController],
+  providers: [DailyJobs, PushService,
+    {
+      provide: PushSender,
+      inject: [CONFIG],
+      useFactory: (config: Config) => (config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY ? new WebPushSender(config) : new ConsolePushSender()),
+    },
+    
     NotificationsService,
     NotificationEngine,
     NotificationWorker,

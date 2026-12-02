@@ -10,6 +10,7 @@ import { AiClient } from '../src/ai/ai-client.js';
 import { AppModule, configureApp } from '../src/app.module.js';
 import { SmsSender } from '../src/auth/sms.js';
 import { NotificationEngine } from '../src/notifications/engine.js';
+import { type PushPayload, PushSender, type PushTarget } from '../src/notifications/push.js';
 import { SendError, type WhatsAppMessage, WhatsAppSender } from '../src/notifications/whatsapp.js';
 import { addDays, localDate } from '../src/common/institute.js';
 
@@ -78,6 +79,17 @@ export class FakeAi {
   }
 }
 
+/** Records pushes; endpoints listed in `gone` behave like a browser that dropped the subscription. */
+export class CapturingPush extends PushSender {
+  readonly sent: { endpoint: string; payload: PushPayload }[] = [];
+  readonly gone = new Set<string>();
+
+  async send(target: PushTarget, payload: PushPayload) {
+    if (this.gone.has(target.endpoint)) throw new SendError('410 gone', true);
+    this.sent.push({ endpoint: target.endpoint, payload });
+  }
+}
+
 let counter = 0;
 /** A phone number no other test uses. */
 export function uniquePhone() {
@@ -92,9 +104,12 @@ export async function createTestApp() {
   const sms = new CapturingSms();
   const whatsapp = new CapturingWhatsApp();
   const ai = new FakeAi();
+  const push = new CapturingPush();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(AiClient)
     .useValue(ai)
+    .overrideProvider(PushSender)
+    .useValue(push)
     .overrideProvider(SmsSender)
     .useValue(sms)
     .overrideProvider(WhatsAppSender)
@@ -196,6 +211,7 @@ export async function createTestApp() {
     sms,
     whatsapp,
     ai,
+    push,
     /** Runs the notification worker once, optionally pretending it is a later time. */
     runNotifications: (now?: Date) => engine.runOnce(now),
     system: system.db,

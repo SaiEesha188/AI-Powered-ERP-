@@ -218,6 +218,20 @@
       "when": 1796222744592,
       "tag": "0030_payment_orders_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796226173728,
+      "tag": "0031_push_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796226181405,
+      "tag": "0032_push_subscriptions_rls",
+      "breakpoints": true
     }
   ]
 }
