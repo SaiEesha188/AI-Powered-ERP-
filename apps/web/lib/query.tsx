@@ -63,3 +63,9 @@ export function useMutate<TVars, TResult = unknown>(
     },
   });
 }
+
+/** Refreshes every query whose path starts with one of the prefixes (for flows outside useMutate). */
+export function useInvalidate() {
+  const client = useQueryClient();
+  return (prefixes: string[]) => client.invalidateQueries({ predicate: (q) => prefixes.some((p) => String(q.queryKey[0] ?? '').startsWith(p)) });
+}

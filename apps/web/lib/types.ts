@@ -836,3 +836,15 @@ export interface OfficeChecklist {
   total: number;
   items: { key: string; label: string; done: boolean; count: number; detail: string; href: string }[];
 }
+
+export interface OnlineOrder {
+  orderId: string;
+  provider: 'console' | 'razorpay';
+  providerOrderId: string;
+  keyId: string | null;
+  amount: number;
+  currency: string;
+  description: string;
+  instituteName: string;
+  studentName: string;
+}

@@ -1,15 +1,20 @@
 'use client';
 
-import { ChevronRight, IndianRupee, ReceiptText } from 'lucide-react';
+import { ChevronRight, CreditCard, IndianRupee, ReceiptText } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { useChild } from '@/components/app/child';
 import { ListCard } from '@/components/app/mobile-shell';
 import { Section } from '@/components/app/page';
 import { METHOD_LABEL } from '@/components/app/receipt';
+import { Button } from '@/components/ui/button';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/card';
+import { api } from '@/lib/api';
 import { cn, formatDate, formatMoney } from '@/lib/cn';
-import { useApi } from '@/lib/query';
-import type { ChildFees } from '@/lib/types';
+import { useApi, useInvalidate } from '@/lib/query';
+import type { ChildFees, OnlineOrder } from '@/lib/types';
 
 export default function ParentFees() {
   const { child } = useChild();
@@ -27,7 +32,7 @@ export default function ParentFees() {
         <p className="mt-2 text-[13px] text-white/80">
           {f.outstanding === 0 ? 'Nothing pending for this year. Thank you!' : f.nextDue ? `${f.nextDue.title} · due ${formatDate(f.nextDue.dueDate, { day: 'numeric', month: 'short' })}` : ''}
         </p>
-        {f.outstanding > 0 && <p className="mt-3 rounded-xl bg-white/12 px-3 py-2 text-[12.5px] text-white/90">Pay at the school office by cash, UPI or cheque; the receipt arrives here and on WhatsApp.</p>}
+        {f.outstanding > 0 && <p className="mt-3 rounded-xl bg-white/12 px-3 py-2 text-[12.5px] text-white/90">Pay online below, or at the school office by cash, UPI or cheque; the receipt arrives here and on WhatsApp.</p>}
       </div>
 
       {open.length > 0 && (
@@ -53,6 +58,7 @@ export default function ParentFees() {
                     {i.paid > 0 ? ` − ${formatMoney(i.paid)} paid` : ''}
                   </p>
                 )}
+                <PayOnline childId={child.id} invoiceId={i.id} amount={i.balance} />
               </li>
             ))}
           </ul>
@@ -100,5 +106,66 @@ export default function ParentFees() {
         Questions about a fee? <Link href="/parent/notices" className="font-medium text-brand">Message the office</Link>.
       </p>
     </div>
+  );
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
+
+function loadCheckout() {
+  return new Promise<void>((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Could not load the payment page'));
+    document.body.appendChild(script);
+  });
+}
+
+/** Opens an order, sends the family through the gateway, then confirms it and shows the receipt. */
+function PayOnline({ childId, invoiceId, amount }: { childId: string; invoiceId: string; amount: number }) {
+  const router = useRouter();
+  const invalidate = useInvalidate();
+  const [busy, setBusy] = useState(false);
+  async function pay() {
+    setBusy(true);
+    try {
+      const order = await api<OnlineOrder>(`/family/children/${childId}/fees/invoices/${invoiceId}/pay-online`, { method: 'POST', body: {} });
+      const confirm = async (providerPaymentId: string, signature: string) => {
+        const r = await api<{ paymentId: string; receiptNo: string }>(`/family/children/${childId}/fees/orders/${order.orderId}/confirm`, { method: 'POST', body: { providerPaymentId, signature } });
+        await invalidate(['/family']);
+        toast.success(`Paid · receipt ${r.receiptNo}`);
+        router.push(`/parent/fees/receipts/${r.paymentId}`);
+      };
+      if (order.provider === 'console') {
+        await confirm(`pay_console_${Date.now()}`, 'console');
+        return;
+      }
+      await loadCheckout();
+      new window.Razorpay!({
+        key: order.keyId,
+        amount: Math.round(order.amount * 100),
+        currency: order.currency,
+        name: order.instituteName,
+        description: order.description,
+        order_id: order.providerOrderId,
+        handler: (res: { razorpay_payment_id: string; razorpay_signature: string }) => void confirm(res.razorpay_payment_id, res.razorpay_signature).catch((e) => toast.error((e as Error).message)),
+        theme: { color: '#1e3a5f' },
+        modal: { ondismiss: () => setBusy(false) },
+      }).open();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Button className="mt-3 w-full" size="lg" onClick={pay} loading={busy}>
+      <CreditCard className="size-4" /> Pay {formatMoney(amount)} online
+    </Button>
   );
 }
