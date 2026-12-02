@@ -1,6 +1,7 @@
 import { type INestApplication, Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { AcademicsModule } from './academics/academics.module.js';
+import { AiModule } from './ai/ai.module.js';
 import { AttendanceModule } from './attendance/attendance.module.js';
 import { AuditModule } from './audit/audit.controller.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -29,7 +30,7 @@ import { TimetableModule } from './timetable/timetable.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
-  imports: [CoreModule, AuthModule, PlatformModule, InstituteModule, RolesModule, UsersModule, CalendarModule, AuditModule, StaffModule, AcademicsModule, FamilyModule, StudentsModule, AttendanceModule, NotificationsModule, FilesModule, HomeworkModule, MaterialsModule, CircularsModule, ReportsModule, ExamsModule, TimetableModule, CurriculumModule, FeesModule, CampusModule],
+  imports: [CoreModule, AuthModule, PlatformModule, InstituteModule, RolesModule, UsersModule, CalendarModule, AuditModule, StaffModule, AcademicsModule, FamilyModule, StudentsModule, AttendanceModule, NotificationsModule, FilesModule, HomeworkModule, MaterialsModule, CircularsModule, ReportsModule, ExamsModule, TimetableModule, CurriculumModule, FeesModule, CampusModule, AiModule],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })

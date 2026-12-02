@@ -24,6 +24,9 @@ const envSchema = z
     PUBLIC_APP_URL: z.url().default('http://localhost:3000'),
     /** Local folder for uploaded files (development). Production swaps FileStorage for S3. */
     FILE_STORAGE_DIR: z.string().optional(),
+    /** Turns on the AI assistant (office copilot, remark and circular drafts). Off when unset. */
+    ANTHROPIC_API_KEY: z.string().optional(),
+    AI_MODEL: z.string().default('claude-opus-5-5'),
   })
   .refine((env) => env.WHATSAPP_PROVIDER !== 'meta' || (env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID), {
     message: 'WHATSAPP_PROVIDER=meta needs WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID',

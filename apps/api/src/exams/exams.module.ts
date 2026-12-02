@@ -15,10 +15,13 @@ import {
   updatePaperSchema,
   updateRemarksSchema,
 } from '@erp/shared';
-import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import type { z } from 'zod';
 import { AcademicsModule } from '../academics/academics.module.js';
 import { RequireInstitute, RequirePermissions } from '../common/decorators.js';
+import { loadInstitute } from '../common/institute.js';
+import { reportCardPdf, sendPdf } from '../common/pdf.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { TenantDb } from '../core/core.module.js';
 import { FamilyService } from '../family/family.service.js';
@@ -184,12 +187,22 @@ export class ExamsController {
 
 @Controller('report-cards')
 export class ReportCardsController {
-  constructor(private readonly cards: ReportCardsService) {}
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly cards: ReportCardsService,
+  ) {}
 
   @Get(':id')
   @RequirePermissions('report_cards.view')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.cards.get(id);
+  }
+
+  @Get(':id/pdf')
+  @RequirePermissions('report_cards.view')
+  async pdf(@Param('id', ParseUUIDPipe) id: string, @Res({ passthrough: true }) res: Response) {
+    const { card, instituteName } = await this.tenantDb.run(async (tx) => ({ card: await this.cards.detail(tx, id), instituteName: (await loadInstitute(tx)).name }));
+    return sendPdf(res, `report-card-${card.studentName.replace(/\s+/g, '-')}-${card.examName.replace(/\s+/g, '-')}.pdf`, await reportCardPdf({ ...card, instituteName }));
   }
 
   @Patch(':id/remarks')
@@ -234,11 +247,22 @@ export class FamilyResultsController {
       return this.cards.childCard(tx, studentId, cardId);
     });
   }
+
+  @Get('report-cards/:cardId/pdf')
+  @RequireInstitute()
+  async pdf(@Param('studentId', ParseUUIDPipe) studentId: string, @Param('cardId', ParseUUIDPipe) cardId: string, @Res({ passthrough: true }) res: Response) {
+    const { card, instituteName } = await this.tenantDb.run(async (tx) => {
+      await this.family.child(tx, studentId);
+      return { card: await this.cards.childCard(tx, studentId, cardId), instituteName: (await loadInstitute(tx)).name };
+    });
+    return sendPdf(res, `report-card-${card.examName.replace(/\s+/g, '-')}.pdf`, await reportCardPdf({ ...card, instituteName }));
+  }
 }
 
 @Module({
   imports: [AcademicsModule],
   controllers: [ExamsController, ReportCardsController, FamilyResultsController],
   providers: [ExamsService, MarksService, ReportCardsService],
+  exports: [ExamsService, ReportCardsService],
 })
 export class ExamsModule {}

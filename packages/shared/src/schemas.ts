@@ -582,3 +582,13 @@ export type StudentLoginInput = z.infer<typeof studentLoginSchema>;
 export type CreatePtmSlotsInput = z.infer<typeof createPtmSlotsSchema>;
 export type PtmBookInput = z.infer<typeof ptmBookSchema>;
 export type GateCheckInInput = z.infer<typeof gateCheckInSchema>;
+
+// --- AI assistant (M19) ---
+export const aiAskSchema = z.object({
+  question: z.string().trim().min(2).max(1000),
+  history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().min(1).max(4000) })).max(20).default([]),
+});
+export const aiCircularDraftSchema = z.object({ brief: z.string().trim().min(5).max(1000), audience: z.string().trim().max(60).default('parents') });
+
+export type AiAskInput = z.infer<typeof aiAskSchema>;
+export type AiCircularDraftInput = z.infer<typeof aiCircularDraftSchema>;

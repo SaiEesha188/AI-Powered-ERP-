@@ -22,6 +22,7 @@ import type { Response } from 'express';
 import type { z } from 'zod';
 import { RequireInstitute, RequirePermissions } from '../common/decorators.js';
 import { exportTable } from '../common/export.js';
+import { receiptPdf, sendPdf } from '../common/pdf.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { TenantDb } from '../core/core.module.js';
 import { FamilyService } from '../family/family.service.js';
@@ -121,6 +122,13 @@ export class FeesController {
     return this.tenantDb.run((tx) => this.billing.receipt(tx, paymentId));
   }
 
+  @Get('receipts/:paymentId/pdf')
+  @RequirePermissions('fees.view')
+  async receiptPdf(@Param('paymentId', ParseUUIDPipe) paymentId: string, @Res({ passthrough: true }) res: Response) {
+    const r = await this.tenantDb.run((tx) => this.billing.receipt(tx, paymentId));
+    return sendPdf(res, `${r.receiptNo}.pdf`, await receiptPdf(r));
+  }
+
   @Get('defaulters')
   @RequirePermissions('fees.view')
   async defaulters(@Query(new ZodPipe(defaultersQuery2Schema)) q: z.infer<typeof defaultersQuery2Schema>, @Res({ passthrough: true }) res: Response) {
@@ -168,7 +176,18 @@ export class FamilyFeesController {
       return this.billing.receipt(tx, paymentId, studentId);
     });
   }
+
+  @Get('receipts/:paymentId/pdf')
+  @RequireInstitute()
+  async receiptPdf(@Param('studentId', ParseUUIDPipe) studentId: string, @Param('paymentId', ParseUUIDPipe) paymentId: string, @Res({ passthrough: true }) res: Response) {
+    const r = await this.tenantDb.run(async (tx) => {
+      await this.family.child(tx, studentId);
+      return this.billing.receipt(tx, paymentId, studentId);
+    });
+    return sendPdf(res, `${r.receiptNo}.pdf`, await receiptPdf(r));
+  }
 }
 
-@Module({ controllers: [FeesController, FamilyFeesController], providers: [FeesService, BillingService] })
+@Module({ controllers: [FeesController, FamilyFeesController], providers: [FeesService, BillingService],
+  exports: [BillingService, FeesService] })
 export class FeesModule {}

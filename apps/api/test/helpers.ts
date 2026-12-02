@@ -5,6 +5,8 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { expect, inject } from 'vitest';
+import type Anthropic from '@anthropic-ai/sdk';
+import { AiClient } from '../src/ai/ai-client.js';
 import { AppModule, configureApp } from '../src/app.module.js';
 import { SmsSender } from '../src/auth/sms.js';
 import { NotificationEngine } from '../src/notifications/engine.js';
@@ -49,6 +51,33 @@ export class CapturingWhatsApp extends WhatsAppSender {
   }
 }
 
+/** Stands in for Claude: tests queue the responses they expect the assistant to give. */
+export class FakeAi {
+  readonly enabled = true;
+  readonly model = 'fake';
+  readonly requests: { system: string; messages: Anthropic.MessageParam[]; tools?: Anthropic.Tool[] }[] = [];
+  readonly queue: (Anthropic.Message | object)[] = [];
+
+  async message(req: { system: string; messages: Anthropic.MessageParam[]; tools?: Anthropic.Tool[] }): Promise<Anthropic.Message> {
+    this.requests.push(req);
+    const next = this.queue.shift();
+    if (!next) throw new Error('FakeAi: no scripted response left');
+    return next as Anthropic.Message;
+  }
+
+  async parse<T>(req: { system: string; messages: Anthropic.MessageParam[] }): Promise<T> {
+    this.requests.push(req);
+    const next = this.queue.shift();
+    if (!next) throw new Error('FakeAi: no scripted response left');
+    return next as T;
+  }
+
+  /** A scripted assistant turn: text, or a tool call. */
+  static turn(content: Anthropic.ContentBlock[], stop: Anthropic.Message['stop_reason'] = 'end_turn'): Anthropic.Message {
+    return { id: 'msg_fake', type: 'message', role: 'assistant', model: 'fake', content, stop_reason: stop, stop_sequence: null, stop_details: null, usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, cache_creation: null, server_tool_use: null, service_tier: null, inference_geo: null, iterations: null, speed: null } } as unknown as Anthropic.Message;
+  }
+}
+
 let counter = 0;
 /** A phone number no other test uses. */
 export function uniquePhone() {
@@ -62,7 +91,10 @@ export async function createTestApp() {
   Object.assign(process.env, env);
   const sms = new CapturingSms();
   const whatsapp = new CapturingWhatsApp();
+  const ai = new FakeAi();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(AiClient)
+    .useValue(ai)
     .overrideProvider(SmsSender)
     .useValue(sms)
     .overrideProvider(WhatsAppSender)
@@ -163,6 +195,7 @@ export async function createTestApp() {
     http,
     sms,
     whatsapp,
+    ai,
     /** Runs the notification worker once, optionally pretending it is a later time. */
     runNotifications: (now?: Date) => engine.runOnce(now),
     system: system.db,

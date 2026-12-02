@@ -213,5 +213,6 @@ export class FamilyTimetableController {
   imports: [AcademicsModule],
   controllers: [TimetableController, MyTimetableController, StaffAttendanceController, LeaveController, FamilyTimetableController],
   providers: [TimetableService, StaffLeaveService, SubstitutionsService],
+  exports: [TimetableService, StaffLeaveService],
 })
 export class TimetableModule {}

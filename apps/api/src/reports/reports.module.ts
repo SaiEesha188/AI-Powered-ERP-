@@ -518,6 +518,7 @@ export class ReportsController {
   imports: [AttendanceModule, CalendarModule, AcademicsModule],
   controllers: [DashboardsController, FamilySummaryController, ReportsController],
   providers: [DashboardsService],
+  exports: [DashboardsService],
 })
 export class ReportsModule {}
 

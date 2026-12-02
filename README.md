@@ -65,6 +65,14 @@ schedule, timetables, an approved leave and a substitution; `scripts/demo-curric
 (adds the accountant login +919000000008); `scripts/demo-campus.mjs` a PTM with slots, gate entries, a birthday and a
 student login (+919000000009).
 
+## AI assistant
+
+Set `ANTHROPIC_API_KEY` in `.env` (and optionally `AI_MODEL`, default `claude-opus-5-5`) to turn on the
+assistant. Without a key every AI route reports `enabled: false` and the buttons stay hidden. The office
+copilot ("Ask", Ctrl+/ on the portal) answers from live data through read-only tools, each gated by the
+asker's permissions; report-card remarks and circulars get three drafts the teacher or office edits. Tests
+run against a scripted stand-in, never the real API.
+
 ## Commands
 
 | Command | Does |
@@ -134,6 +142,8 @@ the names in `packages/shared/src/notifications.ts`.
 | 13 Curriculum and syllabus tracking (V1) | M10 | `/curriculum/overview`, `/curriculum/classes/:id/subjects/:id`, `/curriculum/sections/:id`, `/family/children/:id/syllabus` |
 | 14 Fees (V1) | M16 | `/fees/heads`, `/fees/structures`, `/fees/invoices`, `/fees/invoices/:id/payments`, `/fees/summary`, `/fees/defaulters`, `/fees/reminders`, `/family/children/:id/fees` |
 | 15 Campus: PTM slots, gate register, birthdays, office checklist, student logins | product doc, USR-06 | `/ptm/*`, `/me/ptm`, `/gate`, `/dashboards/office-checklist`, `/students/:id/login`, `/family/children/:id/ptm` |
+| 16 AI assistant (M19) | BRD §AI | `/ai/status`, `/ai/ask` (office copilot over live data), `/ai/remarks/:cardId`, `/ai/circular-draft` |
+| 17 PDFs | report cards, receipts | `/report-cards/:id/pdf`, `/fees/receipts/:id/pdf` and the family equivalents |
 
 ### Not built yet
 
@@ -141,5 +151,5 @@ the names in `packages/shared/src/notifications.ts`.
 - Push notifications (needs the mobile app); period-wise attendance
   (the timetable exists; attendance is still daily); online payment gateway.
 - Production adapters: S3 for files, a DLT-registered SMS provider (only the console sender exists).
-- Still to come: AI copilot, online payment gateway (counter payments only today), PDF report cards (web pages today).
+- Still to come: online payment gateway (counter payments only today); period-wise attendance.
 - Report cards as PDF (they are web pages shared by link today).

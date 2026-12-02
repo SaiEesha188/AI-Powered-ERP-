@@ -61,5 +61,6 @@ export class FamilySyllabusController {
   }
 }
 
-@Module({ imports: [AcademicsModule], controllers: [CurriculumController, FamilySyllabusController], providers: [CurriculumService] })
+@Module({ imports: [AcademicsModule], controllers: [CurriculumController, FamilySyllabusController], providers: [CurriculumService],
+  exports: [CurriculumService] })
 export class CurriculumModule {}
