@@ -90,6 +90,29 @@ run against a scripted stand-in, never the real API.
 | `db:seed` | Demo school: admin, principal, class teacher, three students and two parents |
 | `build`, `typecheck`, `test`, `dev` | As named |
 
+## Deploying
+
+The API is a single Node process; the web app is a Next.js server. One small VM (2 vCPU, 4 GB) runs
+both for a few schools; move Postgres to a managed service (RDS, Neon, Supabase) as you grow.
+
+1. **Build**: `corepack pnpm install --frozen-lockfile && corepack pnpm build && corepack pnpm build:web`.
+2. **Database**: create the two roles once with `node packages/db/dist/cli/setup.js` against
+   `ADMIN_DATABASE_URL`; re-run it on every deploy to apply migrations. Nightly
+   `node scripts/backup.mjs --keep 14` writes `pg_dump` archives and prunes old ones.
+3. **Environment** (`.env` from `.env.example`): `NODE_ENV=production`, a long `JWT_SECRET`,
+   `SMS_PROVIDER=msg91` with its DLT template ids (the console sender is refused in production),
+   `WHATSAPP_PROVIDER=meta` with the Cloud API token, `FILE_STORAGE=s3` with bucket credentials,
+   `PAYMENT_PROVIDER=razorpay`, `PUBLIC_APP_URL=https://app.yourschool.in`, `TRUST_PROXY=true`.
+4. **Run** both under a supervisor (systemd or pm2): `node apps/api/dist/main.js` on :3000 and
+   `npx next start --port 3001` in `apps/web` with `API_URL=http://127.0.0.1:3000`.
+5. **Reverse proxy** (nginx or Caddy) terminates HTTPS and forwards `/` to :3001; the web app proxies
+   `/api/*` to the API itself, so only one hostname is needed. Point Meta's WhatsApp webhook at
+   `/api/webhooks/whatsapp` and Razorpay's at `/api/payments/webhooks/razorpay`.
+6. **Health**: `GET /health` says the process is up; `GET /ready` also checks the database and is the
+   one for load balancers. Security headers (helmet) and per-IP rate limits (600/min, 30/min on
+   sign-in) are on by default; the limiter is in-process, so put a shared one in front when the API runs
+   on more than one machine.
+
 ## How tenancy and access work
 
 - **Two database roles.** `erp_app` has row-level security enforced and serves every
@@ -157,6 +180,6 @@ the names in `packages/shared/src/notifications.ts`.
 
 - Native app-store packaging of the teacher and parent apps (they run as installable web apps today).
 - Push notifications (needs the mobile app).
-- Production adapters: S3 for files, a DLT-registered SMS provider (only the console sender exists).
+- Native app-store packaging and push notifications (the apps are installable web apps today).
 - Period-wise attendance: teachers take a register per timetable period from their day view; the daily register (period 0) still drives alerts and reports.
 - Report cards as PDF (they are web pages shared by link today).

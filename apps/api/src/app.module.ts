@@ -1,4 +1,5 @@
 import { type INestApplication, Module } from '@nestjs/common';
+import helmet from 'helmet';
 import { APP_FILTER } from '@nestjs/core';
 import { AcademicsModule } from './academics/academics.module.js';
 import { AiModule } from './ai/ai.module.js';
@@ -9,7 +10,9 @@ import { CalendarModule } from './calendar/calendar.module.js';
 import { CampusModule } from './campus/campus.module.js';
 import { CircularsModule } from './circulars/circulars.module.js';
 import { ErrorFilter } from './common/error.filter.js';
+import { createRateLimiter } from './common/rate-limit.js';
 import { requestContextMiddleware } from './common/request-context.js';
+import { CONFIG, type Config } from './config.js';
 import { CoreModule } from './core/core.module.js';
 import { CurriculumModule } from './curriculum/curriculum.module.js';
 import { ExamsModule } from './exams/exams.module.js';
@@ -38,6 +41,13 @@ export class AppModule {}
 
 /** Shared by main.ts and the tests so both run the same HTTP pipeline. */
 export function configureApp(app: INestApplication) {
+  const config = app.get<Config>(CONFIG);
+  const http = app.getHttpAdapter().getInstance() as { set: (k: string, v: unknown) => void };
+  if (config.TRUST_PROXY) http.set('trust proxy', 1);
+  // The API serves JSON and files only; a strict CSP would only matter for HTML, which the web app sets itself.
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.use(createRateLimiter({ limit: config.RATE_LIMIT_PER_MINUTE, windowMs: 60_000, skip: (req) => req.path === '/health' || req.path === '/ready' }));
+  app.use('/auth', createRateLimiter({ limit: config.AUTH_RATE_LIMIT_PER_MINUTE, windowMs: 60_000 }));
   app.use(requestContextMiddleware);
   app.enableShutdownHooks();
   return app;

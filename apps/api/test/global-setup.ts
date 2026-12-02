@@ -31,6 +31,8 @@ export default async function setup(project: TestProject) {
     SMS_PROVIDER: 'console',
     OTP_MAX_PER_HOUR: '5',
     NOTIFICATIONS_WORKER: 'off',
+    RATE_LIMIT_PER_MINUTE: '0',
+    AUTH_RATE_LIMIT_PER_MINUTE: '0',
     WHATSAPP_APP_SECRET: 'test-whatsapp-app-secret',
     WHATSAPP_VERIFY_TOKEN: 'test-verify-token',
     FILE_STORAGE_DIR: join(tmpdir(), 'erp-test-files'),

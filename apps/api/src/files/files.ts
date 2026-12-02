@@ -202,8 +202,10 @@ export class FilesController {
     {
       provide: FileStorage,
       inject: [CONFIG],
-      useFactory: (config: Config) =>
-        new LocalFileStorage(config.FILE_STORAGE_DIR ?? join(process.env.LOCALAPPDATA ?? join(homedir(), '.local', 'share'), 'erp-dev', 'files')),
+      useFactory: async (config: Config) => {
+        if (config.FILE_STORAGE === 's3') return new (await import('./s3-storage.js')).S3FileStorage(config);
+        return new LocalFileStorage(config.FILE_STORAGE_DIR ?? join(process.env.LOCALAPPDATA ?? join(homedir(), '.local', 'share'), 'erp-dev', 'files'));
+      },
     },
   ],
   exports: [FilesService],

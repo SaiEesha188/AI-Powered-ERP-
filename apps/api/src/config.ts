@@ -7,7 +7,11 @@ const envSchema = z
     DATABASE_URL: z.string().startsWith('postgres'),
     SYSTEM_DATABASE_URL: z.string().startsWith('postgres'),
     JWT_SECRET: z.string().min(32),
-    SMS_PROVIDER: z.enum(['console']).default('console'),
+    SMS_PROVIDER: z.enum(['console', 'msg91']).default('console'),
+    MSG91_AUTH_KEY: z.string().optional(),
+    MSG91_SENDER_ID: z.string().optional(),
+    MSG91_OTP_TEMPLATE_ID: z.string().optional(),
+    MSG91_TEXT_TEMPLATE_ID: z.string().optional(),
     /** Login codes a number may request per hour; keep the default in production. */
     OTP_MAX_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(5),
     /** console = log messages (development); meta = WhatsApp Cloud API. */
@@ -24,6 +28,19 @@ const envSchema = z
     PUBLIC_APP_URL: z.url().default('http://localhost:3000'),
     /** Local folder for uploaded files (development). Production swaps FileStorage for S3. */
     FILE_STORAGE_DIR: z.string().optional(),
+    /** 'local' keeps files on disk; 's3' uses any S3-compatible bucket (AWS, R2, MinIO). */
+    FILE_STORAGE: z.enum(['local', 's3']).default('local'),
+    S3_BUCKET: z.string().optional(),
+    S3_REGION: z.string().optional(),
+    S3_ENDPOINT: z.url().optional(),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    S3_FORCE_PATH_STYLE: z.coerce.boolean().default(false),
+    /** Requests per minute per IP: all routes, and the stricter limit for sign-in routes. 0 turns a limit off. */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(600),
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(30),
+    /** Set when a reverse proxy (nginx, a load balancer) sits in front, so client IPs are read from X-Forwarded-For. */
+    TRUST_PROXY: z.coerce.boolean().default(false),
     /** Turns on the AI assistant (office copilot, remark and circular drafts). Off when unset. */
     ANTHROPIC_API_KEY: z.string().optional(),
     /** Online fee payments: 'console' simulates a gateway for development; 'razorpay' needs the keys below. */
@@ -39,6 +56,10 @@ const envSchema = z
   .refine((env) => env.PAYMENT_PROVIDER !== 'razorpay' || (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET), {
     message: 'PAYMENT_PROVIDER=razorpay needs RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET',
   })
+  .refine((env) => env.SMS_PROVIDER !== 'msg91' || (env.MSG91_AUTH_KEY && env.MSG91_OTP_TEMPLATE_ID && env.MSG91_TEXT_TEMPLATE_ID && env.MSG91_SENDER_ID), {
+    message: 'SMS_PROVIDER=msg91 needs MSG91_AUTH_KEY, MSG91_SENDER_ID, MSG91_OTP_TEMPLATE_ID and MSG91_TEXT_TEMPLATE_ID',
+  })
+  .refine((env) => env.FILE_STORAGE !== 's3' || env.S3_BUCKET, { message: 'FILE_STORAGE=s3 needs S3_BUCKET' })
   .refine((env) => !(env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'console'), {
     message: 'SMS_PROVIDER=console prints OTPs to the log and must not be used in production',
   });

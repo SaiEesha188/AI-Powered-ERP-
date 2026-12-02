@@ -1,6 +1,7 @@
 import { auditLogs, createDb, type Db, type Executor, type Tx, withTenant } from '@erp/db';
 import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { currentTenant, optionalContext } from '../common/request-context.js';
+import { Msg91SmsSender } from '../auth/msg91.js';
 import { ConsoleSmsSender, SmsSender } from '../auth/sms.js';
 import { CONFIG, type Config, loadConfig } from '../config.js';
 
@@ -80,7 +81,7 @@ class PoolCloser implements OnApplicationShutdown {
     TenantDb,
     AuditService,
     PoolCloser,
-    { provide: SmsSender, useClass: ConsoleSmsSender },
+    { provide: SmsSender, inject: [CONFIG], useFactory: (config: Config) => (config.SMS_PROVIDER === 'msg91' ? new Msg91SmsSender(config) : new ConsoleSmsSender()) },
   ],
   exports: [CONFIG, APP_DB, SYSTEM_DB, TenantDb, AuditService, SmsSender],
 })
