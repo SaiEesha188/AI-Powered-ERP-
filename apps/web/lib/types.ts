@@ -112,6 +112,7 @@ export type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day' | 'lea
 export interface Roster {
   sectionId: string;
   date: string;
+  periodNo: number;
   day: { working: boolean; reason?: string; halfDay: boolean };
   marked: boolean;
   markedAt: string | null;

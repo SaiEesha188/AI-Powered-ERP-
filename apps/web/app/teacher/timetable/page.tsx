@@ -1,6 +1,7 @@
 'use client';
 
-import { CalendarClock, Coffee, UserRoundCheck } from 'lucide-react';
+import { CalendarClock, CheckCircle2, ClipboardCheck, Coffee, UserRoundCheck } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/card';
 import { addDays, cn, formatDate, todayLocal } from '@/lib/cn';
@@ -19,6 +20,7 @@ export default function TeacherTimetable() {
   const today = todayLocal();
   const [date, setDate] = useState(today);
   const tt = useApi<MyTimetable>(`/me/timetable?date=${date}`);
+  const marked = useApi<{ sectionId: string; periodNo: number }[]>(date === today ? `/attendance/periods?date=${date}` : null);
   if (!tt.data) return <Skeleton className="h-96 rounded-2xl" />;
   const day = weekday(date);
   const own = tt.data.entries.filter((e) => e.dayOfWeek === day);
@@ -88,6 +90,17 @@ export default function TeacherTimetable() {
                       {mine.subjectName}
                       {mine.room ? ` · Room ${mine.room}` : ''}
                     </span>
+                    {date === today && !coveredBy && (
+                      marked.data?.some((m) => m.sectionId === mine.sectionId && m.periodNo === slot.seq) ? (
+                        <span className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-success">
+                          <CheckCircle2 className="size-3.5" /> Attendance taken
+                        </span>
+                      ) : (
+                        <Link href={`/teacher/attendance/${mine.sectionId}?period=${slot.seq}`} className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-brand">
+                          <ClipboardCheck className="size-3.5" /> Take period attendance
+                        </Link>
+                      )
+                    )}
                   </>
                 ) : (
                   <span className="text-[14px] text-text-3">{slot.label} · free</span>

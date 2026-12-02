@@ -12,6 +12,8 @@ export interface PendingAttendance {
   sectionId: string;
   sectionLabel: string;
   date: string;
+  /** 0 = daily register, otherwise the timetable period. */
+  periodNo?: number;
   records: { studentId: string; status: string }[];
   capturedAt: string;
 }
@@ -58,7 +60,7 @@ export function flush() {
       try {
         res = await apiRaw(`/attendance/sections/${item.sectionId}`, {
           method: 'PUT',
-          body: { date: item.date, records: item.records, capturedAt: item.capturedAt },
+          body: { date: item.date, periodNo: item.periodNo ?? 0, records: item.records, capturedAt: item.capturedAt },
         });
       } catch {
         break; // still offline

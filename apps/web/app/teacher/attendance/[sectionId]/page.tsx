@@ -2,8 +2,8 @@
 
 import { ArrowLeft, CalendarOff, CheckCircle2, CloudOff, Lock, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { use, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, use, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ATTENDANCE } from '@/components/app/status';
 import { Button } from '@/components/ui/button';
@@ -17,17 +17,17 @@ import { useQueryClient } from '@tanstack/react-query';
 
 const QUICK: AttendanceStatus[] = ['absent', 'late', 'leave'];
 
-export default function TakeAttendance({ params }: { params: Promise<{ sectionId: string }> }) {
-  const { sectionId } = use(params);
+function TakeAttendance({ sectionId }: { sectionId: string }) {
   const router = useRouter();
   const client = useQueryClient();
   const date = todayLocal();
-  const roster = useApi<Roster>(`/attendance/sections/${sectionId}?date=${date}`);
+  const periodNo = Math.max(0, Number(useSearchParams().get('period') ?? 0) || 0);
+  const roster = useApi<Roster>(`/attendance/sections/${sectionId}?date=${date}&period=${periodNo}`);
   const teaching = useApi<{ sections: { id: string; name: string; className: string }[] }>('/me/teaching');
-  const pending = usePendingAttendance().find((p) => p.sectionId === sectionId && p.date === date);
+  const pending = usePendingAttendance().find((p) => p.sectionId === sectionId && p.date === date && (p.periodNo ?? 0) === periodNo);
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
   const section = teaching.data?.sections.find((s) => s.id === sectionId);
-  const label = section ? `${section.className} · ${section.name}` : 'Attendance';
+  const label = (section ? `${section.className} · ${section.name}` : 'Attendance') + (periodNo ? ` · Period ${periodNo}` : '');
 
   // Start from what is saved (server or this phone); unmarked students are present (ATT-02).
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function TakeAttendance({ params }: { params: Promise<{ sectionId
   }, [marks]);
 
   const save = useMutate(
-    (records: { studentId: string; status: string }[]) => api<Roster & { newlyAbsent: string[] }>(`/attendance/sections/${sectionId}`, { method: 'PUT', body: { date, records } }),
+    (records: { studentId: string; status: string }[]) => api<Roster & { newlyAbsent: string[] }>(`/attendance/sections/${sectionId}`, { method: 'PUT', body: { date, periodNo, records } }),
     {
       invalidate: ['/attendance', '/dashboards'],
       success: (r) => (r.newlyAbsent.length ? `Saved · ${r.newlyAbsent.length} parent${r.newlyAbsent.length > 1 ? 's' : ''} will be alerted` : 'Attendance saved'),
@@ -67,7 +67,7 @@ export default function TakeAttendance({ params }: { params: Promise<{ sectionId
   }
 
   function saveOffline(records: { studentId: string; status: string }[]) {
-    enqueue({ sectionId, sectionLabel: label, date, records, capturedAt: new Date().toISOString() });
+    enqueue({ sectionId, sectionLabel: label, date, periodNo, records, capturedAt: new Date().toISOString() });
     toast.success('Saved on this phone. It will send when you are back online.');
     client.invalidateQueries({ queryKey: ['/dashboards/teacher'] });
     router.push('/teacher');
@@ -200,5 +200,14 @@ export default function TakeAttendance({ params }: { params: Promise<{ sectionId
         </div>
       )}
     </div>
+  );
+}
+
+export default function Page({ params }: { params: Promise<{ sectionId: string }> }) {
+  const { sectionId } = use(params);
+  return (
+    <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+      <TakeAttendance sectionId={sectionId} />
+    </Suspense>
   );
 }
