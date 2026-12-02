@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, Ban, Download, IndianRupee, MessageSquareWarning, Plus, Printer, ReceiptText, Save, Send, Users, Wallet, X } from 'lucide-react';
+import { AlertTriangle, Ban, Download, FileDown, IndianRupee, MessageSquareWarning, Plus, Printer, ReceiptText, Save, Send, Users, Wallet, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
@@ -349,9 +349,14 @@ function ReceiptPane({ paymentId, onBack }: { paymentId: string; onBack: () => v
         <Button variant="ghost" size="sm" onClick={onBack}>
           Back to invoice
         </Button>
-        <Button variant="outline" size="sm" onClick={() => window.print()}>
-          <Printer className="size-4" /> Print
-        </Button>
+        <span className="flex gap-1">
+          <Button variant="outline" size="sm" onClick={() => download(`/fees/receipts/${paymentId}/pdf`, `${r.data?.receiptNo ?? 'receipt'}.pdf`).catch((e) => toast.error(e.message))}>
+            <FileDown className="size-4" /> PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="size-4" /> Print
+          </Button>
+        </span>
       </div>
       {r.data ? <ReceiptView receipt={r.data} /> : <Skeleton className="h-80" />}
     </div>

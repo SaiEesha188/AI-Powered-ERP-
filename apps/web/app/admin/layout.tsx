@@ -30,6 +30,7 @@ import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { CommandPalette } from '@/components/app/command';
 import { AppProvider, useApp } from '@/components/app/context';
+import { Copilot } from '@/components/app/copilot';
 import { UserMenu } from '@/components/app/user-menu';
 import { Logo } from '@/components/brand';
 import { cn } from '@/lib/cn';
@@ -168,6 +169,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 animate-in">{children}</main>
+        <Copilot />
       </div>
     </div>
   );

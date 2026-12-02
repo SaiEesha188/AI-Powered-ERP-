@@ -1,10 +1,12 @@
 'use client';
 
-import { ArrowLeft, CalendarDays, CheckCircle2, Lock, LockOpen, Pencil, Send, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CheckCircle2, FileDown, Lock, LockOpen, Pencil, Send, Sparkles, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, use, useState } from 'react';
+import { toast } from 'sonner';
 import { useApp } from '@/components/app/context';
+import { RemarkSuggestions } from '@/components/app/ai-suggest';
 import { PageHeader } from '@/components/app/page';
 import { EXAM_STATUS } from '@/components/app/status';
 import { ReportCardView } from '@/components/app/report-card';
@@ -13,7 +15,7 @@ import { Avatar, Badge, Card, CardBody, CardHeader, EmptyState, Progress, Skelet
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { Dialog, Sheet, Tabs } from '@/components/ui/overlay';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
-import { api } from '@/lib/api';
+import { api, download } from '@/lib/api';
 import { cn, formatDate, percent } from '@/lib/cn';
 import { useApi, useMutate } from '@/lib/query';
 import type { ExamDetail, ExamPaper, ReportCardDetail, ReportCardRow } from '@/lib/types';
@@ -359,12 +361,18 @@ function ReportCardSheet({ id, canEdit, instituteName, onClose }: { id: string; 
         <Skeleton className="h-96" />
       ) : (
         <div className="space-y-4">
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={() => download(`/report-cards/${id}/pdf`, `report-card-${card.data!.studentName}.pdf`).catch((e) => toast.error(e.message))}>
+              <FileDown className="size-4" /> Download PDF
+            </Button>
+          </div>
           <ReportCardView card={{ ...card.data, remarks: value || null }} instituteName={instituteName} />
           {canEdit && card.data.status !== 'published' && (
             <div className="space-y-2">
               <Field label="Class teacher’s remarks" hint="Shown to the family on the report card">
                 {(fid) => <Textarea id={fid} value={value} onChange={(e) => setRemarks(e.target.value)} />}
               </Field>
+              <RemarkSuggestions cardId={id} onPick={setRemarks} />
               <div className="flex justify-end">
                 <Button onClick={() => save.mutate({ remarks: value || null })} loading={save.isPending} disabled={remarks === null || remarks === (card.data?.remarks ?? '')}>
                   Save remarks

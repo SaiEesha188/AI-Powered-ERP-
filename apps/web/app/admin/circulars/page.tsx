@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCheck, Clock3, FilePenLine, Megaphone, PenSquare, Send } from 'lucide-react';
+import { CheckCheck, Clock3, FilePenLine, Megaphone, PenSquare, Send, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { AttachmentPicker } from '@/components/app/attachments';
@@ -10,10 +10,11 @@ import { sectionLabel, useSections } from '@/components/app/pickers';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, EmptyState, Progress, Skeleton } from '@/components/ui/card';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form';
-import { Sheet, Tabs } from '@/components/ui/overlay';
+import { Dialog, Sheet, Tabs } from '@/components/ui/overlay';
 import { api } from '@/lib/api';
 import { cn, formatDate } from '@/lib/cn';
 import { useApi, useMutate } from '@/lib/query';
+import { toast } from 'sonner';
 import type { Circular, ClassRow, FileLink } from '@/lib/types';
 
 const STATUS = {
@@ -176,6 +177,7 @@ function ComposeSheet({ onClose, onSent }: { onClose: () => void; onSent: (statu
           </Field>
         </div>
         <Field label="Message">{(id) => <Textarea id={id} className="min-h-40" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} required />}</Field>
+        <DraftWithAi audience={kind} onDraft={(d) => setForm({ ...form, title: d.title, body: d.body })} />
         <div>
           <p className="mb-2 text-[13px] font-medium text-text-2">Send to</p>
           <div className="flex flex-wrap gap-2">
@@ -203,5 +205,48 @@ function ComposeSheet({ onClose, onSent }: { onClose: () => void; onSent: (statu
         <Checkbox label="Ask for “I agree”" description="For consent forms: you’ll see who agreed and who hasn’t." checked={form.requiresAck} onChange={(e) => setForm({ ...form, requiresAck: e.target.checked })} />
       </form>
     </Sheet>
+  );
+}
+
+/** Turns a one-line brief into a title and body; the office still edits and sends. */
+function DraftWithAi({ audience, onDraft }: { audience: string; onDraft: (d: { title: string; body: string }) => void }) {
+  const status = useApi<{ enabled: boolean }>('/ai/status');
+  const [open, setOpen] = useState(false);
+  const [brief, setBrief] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!status.data?.enabled) return null;
+  async function draft() {
+    setBusy(true);
+    try {
+      onDraft(await api<{ title: string; body: string }>('/ai/circular-draft', { method: 'POST', body: { brief, audience: audience === 'staff' ? 'staff' : 'parents' } }));
+      setOpen(false);
+      setBrief('');
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="flex justify-end">
+        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+          <Sparkles className="size-4" /> Draft with AI
+        </Button>
+      </div>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Draft a circular"
+        description="Say what it is about in a line; you get a title and body to edit before sending."
+        footer={
+          <Button onClick={draft} loading={busy} disabled={brief.trim().length < 5}>
+            <Sparkles className="size-4" /> Draft
+          </Button>
+        }
+      >
+        <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="Class 8 science centre visit on 12 Dec, bus leaves 8:30, consent form needed" autoFocus />
+      </Dialog>
+    </>
   );
 }

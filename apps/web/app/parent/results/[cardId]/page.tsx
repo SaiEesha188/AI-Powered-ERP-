@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Share2 } from 'lucide-react';
+import { ArrowLeft, FileDown, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { use } from 'react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { useApp } from '@/components/app/context';
 import { ReportCardView } from '@/components/app/report-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/card';
+import { download } from '@/lib/api';
 import { useApi } from '@/lib/query';
 import type { ReportCardDetail } from '@/lib/types';
 
@@ -37,9 +38,14 @@ export default function ParentReportCard({ params }: { params: Promise<{ cardId:
         <Link href="/parent/results" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-3">
           <ArrowLeft className="size-4" /> Results
         </Link>
-        <Button variant="ghost" size="sm" onClick={share}>
-          <Share2 className="size-4" /> Share
-        </Button>
+        <span className="flex gap-1">
+          <Button variant="ghost" size="sm" onClick={() => download(`/family/children/${child.id}/report-cards/${cardId}/pdf`, `report-card-${card.data?.examName ?? 'exam'}.pdf`).catch((e) => toast.error(e.message))}>
+            <FileDown className="size-4" /> PDF
+          </Button>
+          <Button variant="ghost" size="sm" onClick={share}>
+            <Share2 className="size-4" /> Share
+          </Button>
+        </span>
       </div>
       {card.data ? <ReportCardView card={card.data} instituteName={institute.name} compact /> : <Skeleton className="h-96 rounded-2xl" />}
       <p className="px-1 text-[12px] text-text-3">Questions about a mark? Speak to the class teacher at the next parent-teacher meeting or message the office.</p>

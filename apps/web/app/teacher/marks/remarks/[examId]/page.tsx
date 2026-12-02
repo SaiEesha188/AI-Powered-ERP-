@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, use, useState } from 'react';
+import { RemarkSuggestions } from '@/components/app/ai-suggest';
 import { Button } from '@/components/ui/button';
 import { Avatar, Badge, EmptyState, Skeleton } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/form';
@@ -69,6 +70,7 @@ function RemarkRow({ card }: { card: ReportCardRow }) {
       ) : (
         <>
           <Textarea className="mt-3 min-h-20" placeholder="A line or two for the family…" value={value} onChange={(e) => setText(e.target.value)} />
+          <RemarkSuggestions cardId={card.id} onPick={setText} compact />
           {!value && (
             <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
               {SUGGESTIONS.map((s) => (
