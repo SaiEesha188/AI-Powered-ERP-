@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarClock,
   CalendarHeart,
+  CalendarRange,
   DoorOpen,
   CalendarDays,
   ClipboardPen,
@@ -67,6 +68,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/classes', label: (t) => `${t.class}es & subjects`, icon: FileText, needs: ['academics.view'] },
       { href: '/admin/calendar', label: () => 'Calendar', icon: CalendarDays, needs: ['calendar.view'] },
+      { href: '/admin/years', label: () => 'Academic years', icon: CalendarRange, needs: ['calendar.view'] },
       { href: '/admin/ptm', label: () => 'PTM slots', icon: CalendarHeart, needs: ['calendar.view'] },
       { href: '/admin/timetable', label: () => 'Timetable', icon: CalendarClock, needs: ['academics.view'] },
       { href: '/admin/curriculum', label: () => 'Curriculum', icon: BookMarked, needs: ['curriculum.view'] },
