@@ -65,6 +65,13 @@ schedule, timetables, an approved leave and a substitution; `scripts/demo-curric
 (adds the accountant login +919000000008); `scripts/demo-campus.mjs` a PTM with slots, gate entries, a birthday and a
 student login (+919000000009).
 
+## Online fee payment
+
+`PAYMENT_PROVIDER=console` (default) simulates the gateway so the parent app's "Pay online" works in
+development and tests. Set `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
+`RAZORPAY_WEBHOOK_SECRET` for real payments; point the Razorpay webhook at `/payments/webhooks/razorpay`.
+Every online payment lands as a receipt the same way a counter payment does.
+
 ## AI assistant
 
 Set `ANTHROPIC_API_KEY` in `.env` (and optionally `AI_MODEL`, default `claude-opus-5-5`) to turn on the
@@ -143,7 +150,7 @@ the names in `packages/shared/src/notifications.ts`.
 | 14 Fees (V1) | M16 | `/fees/heads`, `/fees/structures`, `/fees/invoices`, `/fees/invoices/:id/payments`, `/fees/summary`, `/fees/defaulters`, `/fees/reminders`, `/family/children/:id/fees` |
 | 15 Campus: PTM slots, gate register, birthdays, office checklist, student logins | product doc, USR-06 | `/ptm/*`, `/me/ptm`, `/gate`, `/dashboards/office-checklist`, `/students/:id/login`, `/family/children/:id/ptm` |
 | 16 AI assistant (M19) | BRD §AI | `/ai/status`, `/ai/ask` (office copilot over live data), `/ai/remarks/:cardId`, `/ai/circular-draft` |
-| 17 PDFs | report cards, receipts | `/report-cards/:id/pdf`, `/fees/receipts/:id/pdf` and the family equivalents |
+| 17 PDFs and online fee payment | report cards, receipts; Razorpay or a console stand-in | `/report-cards/:id/pdf`, `/fees/receipts/:id/pdf` and the family equivalents |
 
 ### Not built yet
 
@@ -151,5 +158,5 @@ the names in `packages/shared/src/notifications.ts`.
 - Push notifications (needs the mobile app); period-wise attendance
   (the timetable exists; attendance is still daily); online payment gateway.
 - Production adapters: S3 for files, a DLT-registered SMS provider (only the console sender exists).
-- Still to come: online payment gateway (counter payments only today); period-wise attendance.
+- Still to come: period-wise attendance (daily today).
 - Report cards as PDF (they are web pages shared by link today).

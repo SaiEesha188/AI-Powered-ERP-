@@ -26,10 +26,18 @@ const envSchema = z
     FILE_STORAGE_DIR: z.string().optional(),
     /** Turns on the AI assistant (office copilot, remark and circular drafts). Off when unset. */
     ANTHROPIC_API_KEY: z.string().optional(),
+    /** Online fee payments: 'console' simulates a gateway for development; 'razorpay' needs the keys below. */
+    PAYMENT_PROVIDER: z.enum(['console', 'razorpay']).default('console'),
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
     AI_MODEL: z.string().default('claude-opus-5-5'),
   })
   .refine((env) => env.WHATSAPP_PROVIDER !== 'meta' || (env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID), {
     message: 'WHATSAPP_PROVIDER=meta needs WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID',
+  })
+  .refine((env) => env.PAYMENT_PROVIDER !== 'razorpay' || (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET), {
+    message: 'PAYMENT_PROVIDER=razorpay needs RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET',
   })
   .refine((env) => !(env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'console'), {
     message: 'SMS_PROVIDER=console prints OTPs to the log and must not be used in production',

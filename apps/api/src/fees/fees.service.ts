@@ -25,8 +25,7 @@ export class FeesService {
   // --- numbering ---
 
   /** Next number in a per-institute series; the row lock serialises concurrent callers. */
-  async nextNumber(tx: Tx, series: 'invoice' | 'receipt') {
-    const { instituteId } = currentTenant();
+  async nextNumber(tx: Tx, series: 'invoice' | 'receipt', instituteId: string = currentTenant().instituteId) {
     const [row] = await tx
       .insert(counters)
       .values({ instituteId, key: series, value: 1 })

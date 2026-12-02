@@ -592,3 +592,9 @@ export const aiCircularDraftSchema = z.object({ brief: z.string().trim().min(5).
 
 export type AiAskInput = z.infer<typeof aiAskSchema>;
 export type AiCircularDraftInput = z.infer<typeof aiCircularDraftSchema>;
+
+// --- online fee payments ---
+export const payOnlineSchema = z.object({ amount: z.number().positive().max(100_000_000).optional() });
+export const confirmOrderSchema = z.object({ providerPaymentId: z.string().trim().min(1).max(120), signature: z.string().trim().min(1).max(200) });
+export type PayOnlineInput = z.infer<typeof payOnlineSchema>;
+export type ConfirmOrderInput = z.infer<typeof confirmOrderSchema>;

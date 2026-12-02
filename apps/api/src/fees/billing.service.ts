@@ -1,4 +1,4 @@
-import { academicYears, and, asc, classes, desc, enrollments, eq, gt, guardians, inArray, institutes, invoices, lt, or, payments, sections, sql, studentGuardians, students, type Tx, users } from '@erp/db';
+import { academicYears, and, asc, classes, desc, enrollments, eq, gt, guardians, inArray, institutes, invoices, lt, notificationEvents, or, payments, sections, sql, studentGuardians, students, type Tx, users } from '@erp/db';
 import { AppError, type FeeRemindersInput, type ListInvoicesQuery, type RecordPaymentInput } from '@erp/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { loadInstitute, localDate } from '../common/institute.js';
@@ -90,23 +90,28 @@ export class BillingService {
   /** Counter payment: part or full. Issues a receipt number and tells the family. */
   recordPayment(invoiceId: string, input: RecordPaymentInput) {
     return this.tenantDb.run(async (tx) => {
-      const { instituteId, userId } = currentTenant();
-      const institute = await loadInstitute(tx);
-      const inv = await this.detail(tx, invoiceId);
-      if (inv.status !== 'open') throw new AppError('conflict', `This invoice is ${inv.status}`);
-      if (input.amount > inv.balance + 0.005) throw new AppError('invalid', `Amount exceeds the balance of Rs ${inv.balance}`);
-      const paidOn = input.paidOn ?? localDate(institute.timezone);
-      const receiptNo = await this.fees.nextNumber(tx, 'receipt');
-      const [row] = await tx
-        .insert(payments)
-        .values({ instituteId, invoiceId, studentId: inv.studentId, receiptNo, amount: String(input.amount), method: input.method, reference: input.reference, paidOn, note: input.note, receivedBy: userId })
-        .returning({ id: payments.id });
-      const paid = Math.round((inv.paid + input.amount) * 100) / 100;
-      await tx.update(invoices).set({ paid: String(paid), status: paid >= inv.total ? 'paid' : 'open' }).where(eq(invoices.id, invoiceId));
-      await this.audit.record(tx, { action: 'fees.payment', entity: 'invoice', entityId: invoiceId, after: { ...input, receiptNo, paymentId: row!.id } });
-      await this.notifications.emit(tx, 'fee.receipt', { paymentId: row!.id });
+      await this.recordPaymentIn(tx, invoiceId, input, currentTenant());
       return this.detail(tx, invoiceId);
     });
+  }
+
+  /** The payment itself; `actor.userId` is null when a gateway webhook settles it. */
+  async recordPaymentIn(tx: Tx, invoiceId: string, input: RecordPaymentInput, actor: { instituteId: string; userId: string | null }) {
+    const institute = await loadInstitute(tx, actor.instituteId);
+    const inv = await this.detail(tx, invoiceId);
+    if (inv.status !== 'open') throw new AppError('conflict', `This invoice is ${inv.status}`);
+    if (input.amount > inv.balance + 0.005) throw new AppError('invalid', `Amount exceeds the balance of Rs ${inv.balance}`);
+    const paidOn = input.paidOn ?? localDate(institute.timezone);
+    const receiptNo = await this.fees.nextNumber(tx, 'receipt', actor.instituteId);
+    const [row] = await tx
+      .insert(payments)
+      .values({ instituteId: actor.instituteId, invoiceId, studentId: inv.studentId, receiptNo, amount: String(input.amount), method: input.method, reference: input.reference, paidOn, note: input.note, receivedBy: actor.userId })
+      .returning({ id: payments.id });
+    const paid = Math.round((inv.paid + input.amount) * 100) / 100;
+    await tx.update(invoices).set({ paid: String(paid), status: paid >= inv.total ? 'paid' : 'open' }).where(eq(invoices.id, invoiceId));
+    await this.audit.record(tx, { action: 'fees.payment', entity: 'invoice', entityId: invoiceId, after: { ...input, receiptNo, paymentId: row!.id }, instituteId: actor.instituteId, actorId: actor.userId });
+    await tx.insert(notificationEvents).values({ instituteId: actor.instituteId, actorId: actor.userId, type: 'fee.receipt', payload: { paymentId: row!.id } });
+    return { paymentId: row!.id, receiptNo };
   }
 
   cancel(invoiceId: string) {

@@ -1,5 +1,9 @@
 import {
   type AssignFeesInput,
+  type ConfirmOrderInput,
+  confirmOrderSchema,
+  type PayOnlineInput,
+  payOnlineSchema,
   assignFeesSchema,
   type ConcessionInput,
   concessionSchema,
@@ -17,10 +21,11 @@ import {
   type UpdateFeeStructureInput,
   updateFeeStructureSchema,
 } from '@erp/shared';
-import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Put, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Put, Query, type RawBodyRequest, Req, Res } from '@nestjs/common';
+import type { Request } from 'express';
 import type { Response } from 'express';
 import type { z } from 'zod';
-import { RequireInstitute, RequirePermissions } from '../common/decorators.js';
+import { Public, RequireInstitute, RequirePermissions } from '../common/decorators.js';
 import { exportTable } from '../common/export.js';
 import { receiptPdf, sendPdf } from '../common/pdf.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -28,6 +33,8 @@ import { TenantDb } from '../core/core.module.js';
 import { FamilyService } from '../family/family.service.js';
 import { BillingService } from './billing.service.js';
 import { FeesService } from './fees.service.js';
+import { PaymentGateway } from './gateway.js';
+import { OnlinePaymentsService } from './online-payments.service.js';
 
 @Controller('fees')
 export class FeesController {
@@ -35,6 +42,7 @@ export class FeesController {
     private readonly tenantDb: TenantDb,
     private readonly fees: FeesService,
     private readonly billing: BillingService,
+    private readonly online: OnlinePaymentsService,
   ) {}
 
   @Get('heads')
@@ -144,6 +152,12 @@ export class FeesController {
     ], rows);
   }
 
+  @Get('online-orders')
+  @RequirePermissions('fees.view')
+  onlineOrders() {
+    return this.online.orders();
+  }
+
   @Post('reminders')
   @RequirePermissions('fees.manage')
   remind(@Body(new ZodPipe(feeRemindersSchema)) body: FeeRemindersInput) {
@@ -157,7 +171,22 @@ export class FamilyFeesController {
     private readonly tenantDb: TenantDb,
     private readonly family: FamilyService,
     private readonly billing: BillingService,
+    private readonly online: OnlinePaymentsService,
   ) {}
+
+  @Post('invoices/:invoiceId/pay-online')
+  @RequireInstitute()
+  async payOnline(@Param('studentId', ParseUUIDPipe) studentId: string, @Param('invoiceId', ParseUUIDPipe) invoiceId: string, @Body(new ZodPipe(payOnlineSchema)) body: PayOnlineInput) {
+    const child = await this.tenantDb.run((tx) => this.family.child(tx, studentId));
+    return this.online.createOrder(child, invoiceId, body);
+  }
+
+  @Post('orders/:orderId/confirm')
+  @RequireInstitute()
+  async confirm(@Param('studentId', ParseUUIDPipe) studentId: string, @Param('orderId', ParseUUIDPipe) orderId: string, @Body(new ZodPipe(confirmOrderSchema)) body: ConfirmOrderInput) {
+    const child = await this.tenantDb.run((tx) => this.family.child(tx, studentId));
+    return this.online.confirm(child, orderId, body);
+  }
 
   @Get()
   @RequireInstitute()
@@ -188,6 +217,19 @@ export class FamilyFeesController {
   }
 }
 
-@Module({ controllers: [FeesController, FamilyFeesController], providers: [FeesService, BillingService],
+@Controller('payments/webhooks')
+export class PaymentWebhookController {
+  constructor(private readonly online: OnlinePaymentsService) {}
+
+  /** Razorpay's payment.captured event; verified with the webhook secret, no login. */
+  @Post('razorpay')
+  @Public()
+  @HttpCode(200)
+  razorpay(@Req() req: RawBodyRequest<Request>) {
+    return this.online.webhook(req.rawBody ?? Buffer.alloc(0), req.get('x-razorpay-signature') ?? '');
+  }
+}
+
+@Module({ controllers: [FeesController, FamilyFeesController, PaymentWebhookController], providers: [FeesService, BillingService, PaymentGateway, OnlinePaymentsService],
   exports: [BillingService, FeesService] })
 export class FeesModule {}

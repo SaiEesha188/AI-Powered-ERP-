@@ -173,3 +173,32 @@ export const payments = pgTable(
     check('payments_amount', sql`${t.amount} > 0`),
   ],
 );
+
+export const paymentOrderStatus = pgEnum('payment_order_status', ['created', 'paid', 'failed', 'cancelled']);
+
+/** An online payment attempt against one invoice, created before the family is sent to the gateway. */
+export const paymentOrders = pgTable(
+  'payment_orders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    instituteId: instituteId(),
+    invoiceId: uuid('invoice_id').notNull(),
+    studentId: uuid('student_id').notNull(),
+    amount: numeric({ precision: 12, scale: 2 }).notNull(),
+    provider: text().notNull(),
+    providerOrderId: text('provider_order_id'),
+    providerPaymentId: text('provider_payment_id'),
+    status: paymentOrderStatus().notNull().default('created'),
+    paymentId: uuid('payment_id'),
+    createdBy: uuid('created_by').references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({ name: 'payment_orders_invoice_fk', columns: [t.invoiceId, t.instituteId], foreignColumns: [invoices.id, invoices.instituteId] }).onDelete('cascade'),
+    foreignKey({ name: 'payment_orders_student_fk', columns: [t.studentId, t.instituteId], foreignColumns: [students.id, students.instituteId] }).onDelete('cascade'),
+    foreignKey({ name: 'payment_orders_payment_fk', columns: [t.paymentId, t.instituteId], foreignColumns: [payments.id, payments.instituteId] }).onDelete('set null'),
+    uniqueIndex('payment_orders_provider_order').on(t.provider, t.providerOrderId).where(sql`${t.providerOrderId} is not null`),
+    index('payment_orders_invoice').on(t.invoiceId),
+    check('payment_orders_amount', sql`${t.amount} > 0`),
+  ],
+);
