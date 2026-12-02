@@ -56,14 +56,14 @@ export class AttendanceService {
   ) {}
 
   /** The class register for a day, defaulting unmarked students to present (ATT-02). */
-  roster(sectionId: string, date: string) {
-    return this.tenantDb.run((tx) => this.rosterIn(tx, sectionId, date));
+  roster(sectionId: string, date: string, periodNo = 0) {
+    return this.tenantDb.run((tx) => this.rosterIn(tx, sectionId, date, periodNo));
   }
 
   mark(sectionId: string, input: MarkAttendanceInput) {
     return this.tenantDb.run(async (tx) => {
       const result = await this.markIn(tx, sectionId, input);
-      return { ...(await this.rosterIn(tx, sectionId, input.date)), newlyAbsent: result.newlyAbsent };
+      return { ...(await this.rosterIn(tx, sectionId, input.date, input.periodNo)), newlyAbsent: result.newlyAbsent };
     });
   }
 
@@ -102,11 +102,11 @@ export class AttendanceService {
     const [existing] = await tx
       .select({ id: attendanceSessions.id })
       .from(attendanceSessions)
-      .where(and(eq(attendanceSessions.sectionId, sectionId), eq(attendanceSessions.date, input.date), eq(attendanceSessions.periodNo, 0)))
+      .where(and(eq(attendanceSessions.sectionId, sectionId), eq(attendanceSessions.date, input.date), eq(attendanceSessions.periodNo, input.periodNo)))
       .for('update');
     const sessionId = existing
       ? (await tx.update(attendanceSessions).set({ updatedBy: userId }).where(eq(attendanceSessions.id, existing.id)).returning({ id: attendanceSessions.id }))[0]!.id
-      : (await tx.insert(attendanceSessions).values({ instituteId, sectionId, date: input.date, markedBy: userId, markedAt: capturedAt }).returning({ id: attendanceSessions.id }))[0]!.id;
+      : (await tx.insert(attendanceSessions).values({ instituteId, sectionId, date: input.date, periodNo: input.periodNo, markedBy: userId, markedAt: capturedAt }).returning({ id: attendanceSessions.id }))[0]!.id;
 
     const previous = new Map(
       (await tx.select({ studentId: studentAttendance.studentId, status: studentAttendance.status }).from(studentAttendance).where(eq(studentAttendance.sessionId, sessionId))).map(
@@ -140,17 +140,28 @@ export class AttendanceService {
       after: {
         sectionId,
         date: input.date,
+        periodNo: input.periodNo,
         changes: Object.fromEntries(changed.map((r) => [r.studentId, r.status])),
         reason: input.reason ?? null,
         offline: Boolean(input.capturedAt),
       },
     });
     const newlyAbsent = rows.filter((r) => r.status === 'absent' && previous.get(r.studentId) !== 'absent').map((r) => r.studentId);
-    // ATT-04: alert families the same day only; a correction to last week is not news to them.
-    if (newlyAbsent.length && input.date === today) {
+    // ATT-04: alert families the same day only, from the daily register; period marks stay in school.
+    if (newlyAbsent.length && input.date === today && input.periodNo === 0) {
       await this.notifications.emit(tx, 'attendance.absent', { sectionId, date: input.date, studentIds: newlyAbsent });
     }
     return { sessionId, newlyAbsent };
+  }
+
+  /** Period registers taken on a date: which (section, period) pairs exist (ATT-01 period-wise). */
+  periodsMarked(date: string) {
+    return this.tenantDb.run((tx) =>
+      tx
+        .select({ sectionId: attendanceSessions.sectionId, periodNo: attendanceSessions.periodNo, markedAt: attendanceSessions.markedAt })
+        .from(attendanceSessions)
+        .where(and(eq(attendanceSessions.date, date), sql`${attendanceSessions.periodNo} > 0`)),
+    );
   }
 
   /** ATT-07/08: every section's status for a day, and whether it was marked before the cutoff. */
@@ -339,14 +350,14 @@ export class AttendanceService {
     return { month, days: records, ...counts, percent: attendancePercent(counts) };
   }
 
-  private async rosterIn(tx: Tx, sectionId: string, date: string) {
+  private async rosterIn(tx: Tx, sectionId: string, date: string, periodNo = 0) {
     const institute = await loadInstitute(tx);
     const section = await this.findSection(tx, sectionId);
     const day = await this.calendar.dayStatus(tx, date, section.classId);
     const [session] = await tx
       .select({ id: attendanceSessions.id, markedAt: attendanceSessions.markedAt, markedBy: attendanceSessions.markedBy })
       .from(attendanceSessions)
-      .where(and(eq(attendanceSessions.sectionId, sectionId), eq(attendanceSessions.date, date), eq(attendanceSessions.periodNo, 0)));
+      .where(and(eq(attendanceSessions.sectionId, sectionId), eq(attendanceSessions.date, date), eq(attendanceSessions.periodNo, periodNo)));
     const saved = session
       ? new Map(
           (await tx.select({ studentId: studentAttendance.studentId, status: studentAttendance.status, remark: studentAttendance.remark }).from(studentAttendance).where(eq(studentAttendance.sessionId, session.id))).map(
@@ -360,6 +371,7 @@ export class AttendanceService {
     return {
       sectionId,
       date,
+      periodNo,
       day,
       marked: Boolean(session),
       markedAt: session?.markedAt ?? null,

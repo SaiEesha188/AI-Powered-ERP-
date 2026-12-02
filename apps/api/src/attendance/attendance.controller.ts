@@ -22,7 +22,13 @@ export class AttendanceController {
   @Get('sections/:sectionId')
   @RequirePermissions('attendance.view')
   roster(@Param('sectionId', ParseUUIDPipe) sectionId: string, @Query(new ZodPipe(attendanceDateQuerySchema)) q: z.infer<typeof attendanceDateQuerySchema>) {
-    return this.attendance.roster(sectionId, q.date);
+    return this.attendance.roster(sectionId, q.date, q.period);
+  }
+
+  @Get('periods')
+  @RequirePermissions('attendance.view')
+  periods(@Query(new ZodPipe(attendanceDateQuerySchema)) q: z.infer<typeof attendanceDateQuerySchema>) {
+    return this.attendance.periodsMarked(q.date);
   }
 
   /** Idempotent: re-sending the same day replaces it, which is what offline sync relies on. */

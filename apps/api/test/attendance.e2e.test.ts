@@ -158,4 +158,19 @@ describe('parent view', () => {
     expect(res.body.days.some((d: { date: string; status: string }) => d.date === today && d.status === 'absent')).toBe(true);
     await parent.get(`/family/children/${kabir.id}/attendance?month=${today.slice(0, 7)}`).expect(404);
   });
+
+describe('period-wise attendance (ATT-01)', () => {
+  it('keeps period registers apart from the daily one and lists them', async () => {
+    const today = localDate('Asia/Kolkata');
+    const roster = await school.admin.get(`/attendance/sections/${school.sectionA}?date=${today}`).expect(200);
+    const first = roster.body.students[0];
+    const res = await school.admin.put(`/attendance/sections/${school.sectionA}`, { date: today, periodNo: 2, records: [{ studentId: first.studentId, status: 'absent' }] });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ periodNo: 2, marked: true });
+    const period = await school.admin.get(`/attendance/sections/${school.sectionA}?date=${today}&period=2`).expect(200);
+    expect(period.body.students.find((s: { studentId: string }) => s.studentId === first.studentId).status).toBe('absent');
+    const periods = await school.admin.get(`/attendance/periods?date=${today}`).expect(200);
+    expect(periods.body).toEqual(expect.arrayContaining([expect.objectContaining({ sectionId: school.sectionA, periodNo: 2 })]));
+  });
+});
 });

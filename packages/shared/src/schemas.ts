@@ -251,6 +251,8 @@ export type ListCalendarQuery = z.infer<typeof listCalendarQuerySchema>;
 export const ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'half_day', 'leave'] as const;
 export const markAttendanceSchema = z.object({
   date: dateSchema,
+  /** 0 = the daily register; 1..n = one period of the timetable (ATT-01 period-wise). */
+  periodNo: z.int().min(0).max(20).default(0),
   /** Exceptions only: every other enrolled student is saved as present (ATT-02). */
   records: z
     .array(z.object({ studentId: z.uuid(), status: z.enum(ATTENDANCE_STATUSES), remark: z.string().trim().max(200).optional() }))
@@ -261,7 +263,7 @@ export const markAttendanceSchema = z.object({
   /** Required for corrections after the edit window (ATT-05). */
   reason: z.string().trim().min(3).max(500).optional(),
 });
-export const attendanceDateQuerySchema = z.object({ date: dateSchema });
+export const attendanceDateQuerySchema = z.object({ date: dateSchema, period: z.coerce.number().int().min(0).max(20).default(0) });
 export const monthQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'YYYY-MM') });
 export const defaultersQuerySchema = z
   .object({

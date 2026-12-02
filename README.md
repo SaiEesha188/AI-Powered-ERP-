@@ -155,8 +155,7 @@ the names in `packages/shared/src/notifications.ts`.
 ### Not built yet
 
 - Native app-store packaging of the teacher and parent apps (they run as installable web apps today).
-- Push notifications (needs the mobile app); period-wise attendance
-  (the timetable exists; attendance is still daily); online payment gateway.
+- Push notifications (needs the mobile app).
 - Production adapters: S3 for files, a DLT-registered SMS provider (only the console sender exists).
-- Still to come: period-wise attendance (daily today).
+- Period-wise attendance: teachers take a register per timetable period from their day view; the daily register (period 0) still drives alerts and reports.
 - Report cards as PDF (they are web pages shared by link today).
