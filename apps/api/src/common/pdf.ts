@@ -163,13 +163,13 @@ export function receiptPdf(r: ReceiptPdfInput) {
   return render((doc) => {
     header(doc, r.instituteName, 'Fee receipt', `${r.receiptNo} · ${longDate(r.paidOn)}`);
     const rows: [string, string][] = [
-      ['Received from', `Parent of ${r.studentName}`],
+      ['Received from', r.method === 'online' && r.receivedBy ? `${r.receivedBy} (parent)` : `Parent of ${r.studentName}`],
       ['Student', `${r.studentName} · Admission no. ${r.admissionNo}`],
       ['Class', r.className ? `${r.className} · ${r.sectionName}` : '—'],
       ['Academic year', r.yearName],
       ['Towards', `${r.invoiceTitle} (${r.invoiceNumber})`],
       ['Mode', `${METHOD[r.method] ?? r.method}${r.reference ? ` · ${r.reference}` : ''}`],
-      ['Received by', r.receivedBy ?? '—'],
+      ['Received by', r.method === 'online' ? 'Online payment gateway' : (r.receivedBy ?? '—')],
     ];
     for (const [label, value] of rows) {
       const y = doc.y;

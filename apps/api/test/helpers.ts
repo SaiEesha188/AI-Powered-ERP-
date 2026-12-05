@@ -129,7 +129,8 @@ export async function createTestApp() {
     };
     return {
       get: (url: string) => headers(http.get(url)),
-      post: (url: string, body?: object) => headers(http.post(url)).send(body ?? {}),
+      // No body means no body, as when the web app's action buttons POST (not an empty JSON object).
+      post: (url: string, body?: object) => (body === undefined ? headers(http.post(url)) : headers(http.post(url)).send(body)),
       patch: (url: string, body: object) => headers(http.patch(url)).send(body),
       put: (url: string, body: object) => headers(http.put(url)).send(body),
       delete: (url: string) => headers(http.delete(url)),

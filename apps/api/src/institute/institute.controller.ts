@@ -1,7 +1,7 @@
 import { eq, institutes } from '@erp/db';
 import { AppError, effectiveSettings, type UpdateInstituteSettingsInput, updateInstituteSettingsSchema } from '@erp/shared';
 import { Body, Controller, Get, Patch } from '@nestjs/common';
-import { RequirePermissions } from '../common/decorators.js';
+import { RequireInstitute, RequirePermissions } from '../common/decorators.js';
 import { currentTenant } from '../common/request-context.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { AuditService, TenantDb } from '../core/core.module.js';
@@ -24,8 +24,9 @@ export class InstituteController {
     private readonly audit: AuditService,
   ) {}
 
+  /** Every member reads the profile, terminology and branding the apps render with; changing them needs the permission. */
   @Get()
-  @RequirePermissions('institute.settings.view')
+  @RequireInstitute()
   get() {
     return this.tenantDb.run(async (tx) => {
       const [row] = await tx.select(columns).from(institutes).where(eq(institutes.id, currentTenant().instituteId));

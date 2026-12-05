@@ -179,7 +179,8 @@ export const SYSTEM_ROLES: Record<SystemRoleCode, { name: string; permissions: P
   },
   accountant: {
     name: 'Accountant',
-    permissions: ['students.view', 'staff.view', 'fees.view', 'fees.manage', 'fees.collect', 'reports.view'],
+    // academics.view: fee structures and filters are per class and section.
+    permissions: ['students.view', 'staff.view', 'academics.view', 'fees.view', 'fees.manage', 'fees.collect', 'reports.view'],
   },
   teacher: { name: 'Teacher', permissions: TEACHER },
   class_teacher: {

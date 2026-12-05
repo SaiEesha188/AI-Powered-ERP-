@@ -311,7 +311,7 @@ const reportCardPublished: Handler = async (tx, payload, institute) => {
   return {
     sourceType: 'exam',
     sourceId: exam.id,
-    recipients: familyRecipients(rows, institute, (g) => ({ studentName: g.studentName, examName: exam.name, link: `${payload.link as string}/${cards.find((c) => c.studentId === g.studentId)?.id ?? ''}` })),
+    recipients: familyRecipients(rows, institute, (g) => ({ studentName: g.studentName, examName: exam.name, link: `${payload.link as string}/${cards.find((c) => c.studentId === g.studentId)?.id ?? ''}?child=${g.studentId}` })),
   };
 };
 

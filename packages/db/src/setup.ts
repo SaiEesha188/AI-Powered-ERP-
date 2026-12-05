@@ -1,6 +1,6 @@
 // Creates the database and login roles, runs migrations and syncs platform catalogues.
 // Idempotent: safe to run on every deploy.
-import { PERMISSIONS } from '@erp/shared';
+import { PERMISSIONS, SYSTEM_ROLES } from '@erp/shared';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -95,6 +95,24 @@ export async function setupDatabase(opts: SetupOptions) {
       });
     await db.insert(plans).values(DEFAULT_PLANS).onConflictDoNothing({ target: plans.code });
     log(`catalogue synced: ${PERMISSIONS.length} permissions, ${DEFAULT_PLANS.length} plans`);
+
+    // System roles cannot be edited by institutes, so they always match the code. Bring every
+    // institute's copies up to date: a school onboarded before a module shipped gets its rights.
+    let changed = 0;
+    for (const [code, def] of Object.entries(SYSTEM_ROLES)) {
+      const wanted = `{${def.permissions.join(',')}}`;
+      const removed = await db.execute(sql`
+        delete from role_permissions rp using roles r, permissions p
+        where rp.role_id = r.id and rp.permission_id = p.id and r.is_system and r.code = ${code}
+          and not (p.code = any(${wanted}::text[]))`);
+      const added = await db.execute(sql`
+        insert into role_permissions (role_id, permission_id, institute_id)
+        select r.id, p.id, r.institute_id from roles r join permissions p on p.code = any(${wanted}::text[])
+        where r.is_system and r.code = ${code}
+        on conflict do nothing`);
+      changed += (removed.rowCount ?? 0) + (added.rowCount ?? 0);
+    }
+    log(`system roles synced (${changed} grant${changed === 1 ? '' : 's'} changed)`);
   } finally {
     await pool.end();
   }

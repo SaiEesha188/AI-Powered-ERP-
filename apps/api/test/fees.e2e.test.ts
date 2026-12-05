@@ -52,7 +52,7 @@ describe('structures', () => {
   });
 
   it('assigns the structure to the class and raises one invoice per instalment, only once', async () => {
-    const res = await admin.post(`/fees/structures/${structureId}/assign`, {}).expect(201);
+    const res = await admin.post(`/fees/structures/${structureId}/assign`).expect(201);
     expect(res.body).toMatchObject({ students: 2, assigned: 2, invoices: 6 });
     const again = await admin.post(`/fees/structures/${structureId}/assign`, {}).expect(201);
     expect(again.body).toMatchObject({ students: 2, assigned: 0, invoices: 0 });
