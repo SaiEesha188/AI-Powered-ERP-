@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { Toaster } from 'sonner';
+import { ConfirmHost } from '@/components/ui/confirm';
 import { QueryProvider } from '@/lib/query';
 import { THEME_BOOT_SCRIPT } from '@/lib/theme';
 import './globals.css';
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh font-sans">
         <QueryProvider>{children}</QueryProvider>
+        <ConfirmHost />
         <Toaster position="top-center" richColors closeButton toastOptions={{ className: 'font-sans' }} />
       </body>
     </html>

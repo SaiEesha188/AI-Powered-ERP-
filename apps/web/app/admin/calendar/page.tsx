@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft, ChevronRight, Clock3, Plus, Trash2, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { EVENT_TYPE } from '@/components/app/status';
@@ -169,7 +170,7 @@ export default function CalendarPage() {
                 </div>
                 <Badge tone={EVENT_TYPE[e.type]?.tone}>{EVENT_TYPE[e.type]?.label}</Badge>
                 {can('calendar.manage') && (
-                  <button className="rounded-lg p-1 text-text-3 opacity-0 transition-opacity hover:bg-danger-soft hover:text-danger group-hover:opacity-100 focus:opacity-100" onClick={() => remove.mutate(e.id)} aria-label={`Delete ${e.title}`}>
+                  <button className="rounded-lg p-1 text-text-3 opacity-0 transition-opacity hover:bg-danger-soft hover:text-danger group-hover:opacity-100 focus:opacity-100" onClick={async () => (await confirmAction({ title: `Delete “${e.title}”?`, description: 'It disappears from every calendar. Families who were already told are not sent a correction automatically.', confirmLabel: 'Delete event' })) && remove.mutate(e.id)} aria-label={`Delete ${e.title}`}>
                     <Trash2 className="size-4" />
                   </button>
                 )}

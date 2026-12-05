@@ -3,6 +3,7 @@
 import { ArrowLeft, Cake, CalendarCheck2, HeartPulse, KeyRound, MessageCircle, MoreHorizontal, Pencil, Phone, Plus, Star, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { use, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { ATTENDANCE } from '@/components/app/status';
 import { AddGuardianDialog, EditStudentSheet, EnrollDialog } from '@/components/app/student-actions';
@@ -200,7 +201,7 @@ export default function StudentProfilePage({ params }: { params: Promise<{ id: s
                       {s.guardians.length > 1 && (
                         <>
                           <MenuSeparator />
-                          <MenuItem danger onSelect={() => guardianRemove.mutate(g.guardianId)}>
+                          <MenuItem danger onSelect={async () => (await confirmAction({ title: `Remove ${g.name} as a guardian?`, description: `They stop getting updates about ${s.name} and lose access in the parent app.`, confirmLabel: 'Remove guardian' })) && guardianRemove.mutate(g.guardianId)}>
                             <Trash2 className="size-4" /> Remove
                           </MenuItem>
                         </>

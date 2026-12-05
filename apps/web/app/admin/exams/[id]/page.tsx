@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, use, useState } from 'react';
 import { toast } from 'sonner';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { RemarkSuggestions } from '@/components/app/ai-suggest';
 import { PageHeader } from '@/components/app/page';
@@ -200,7 +201,7 @@ function ExamDetailPage({ id }: { id: string }) {
                     {e.status !== 'published' && can('report_cards.publish') && (
                       <div className="mt-3 flex justify-end">
                         {s.locked ? (
-                          <Button variant="ghost" size="sm" onClick={() => unlock.mutate(s.id)}>
+                          <Button variant="ghost" size="sm" onClick={async () => (await confirmAction({ title: `Reopen ${s.className} · ${s.name} for corrections?`, description: 'Subject teachers can change marks again, and report cards must be regenerated before results are published.', confirmLabel: 'Reopen', danger: false })) && unlock.mutate(s.id)}>
                             <LockOpen className="size-4" /> Reopen for corrections
                           </Button>
                         ) : (

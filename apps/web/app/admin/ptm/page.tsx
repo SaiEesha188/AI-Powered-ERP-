@@ -2,6 +2,7 @@
 
 import { CalendarHeart, Plus, Trash2, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { Button } from '@/components/ui/button';
@@ -94,7 +95,7 @@ function EventDetail({ eventId }: { eventId: string }) {
                   description={`${booked} of ${t.slots.length} slots booked`}
                   action={
                     can('calendar.manage') && booked < t.slots.length ? (
-                      <Button variant="ghost" size="icon" onClick={() => clear.mutate(t.staffId)} aria-label="Remove unbooked slots">
+                      <Button variant="ghost" size="icon" onClick={async () => (await confirmAction({ title: `Remove ${t.staffName}’s unbooked slots?`, description: 'Slots families have already booked are kept.', confirmLabel: 'Remove slots' })) && clear.mutate(t.staffId)} aria-label="Remove unbooked slots">
                         <Trash2 className="size-4" />
                       </Button>
                     ) : undefined

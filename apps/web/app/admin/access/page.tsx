@@ -2,6 +2,7 @@
 
 import { Lock, Plus, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { ROLE_LABEL } from '@/components/app/status';
@@ -107,7 +108,7 @@ function UsersTab() {
                       <span key={r.code} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1 text-[12px] font-medium">
                         {roleName(r.code)}
                         {can('users.manage') && u.id !== me.user.id && (
-                          <button className="rounded-full p-0.5 text-text-3 hover:bg-danger-soft hover:text-danger" onClick={() => removeRole.mutate({ userId: u.id, role: r.code })} aria-label={`Remove ${r.name}`}>
+                          <button className="rounded-full p-0.5 text-text-3 hover:bg-danger-soft hover:text-danger" onClick={async () => (await confirmAction({ title: `Remove the ${roleName(r.code)} role from ${u.name}?`, description: 'They lose what this role allows straight away. You can add the role back later.', confirmLabel: 'Remove role' })) && removeRole.mutate({ userId: u.id, role: r.code })} aria-label={`Remove ${r.name}`}>
                             <X className="size-3" />
                           </button>
                         )}
@@ -210,7 +211,7 @@ function RolesTab() {
                       <Button variant="ghost" size="sm" onClick={() => setEditing(r)}>
                         Edit
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => remove.mutate(r.id)} aria-label={`Delete ${r.name}`}>
+                      <Button variant="ghost" size="icon" onClick={async () => (await confirmAction({ title: `Delete the ${r.name} role?`, description: 'Everyone who has only this role loses access to the portal. This cannot be undone.', confirmLabel: 'Delete role' })) && remove.mutate(r.id)} aria-label={`Delete ${r.name}`}>
                         <Trash2 className="size-4 text-danger" />
                       </Button>
                     </div>

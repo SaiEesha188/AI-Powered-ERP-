@@ -2,6 +2,7 @@
 
 import { CalendarHeart, Check } from 'lucide-react';
 import { useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useChild } from '@/components/app/child';
 import { Button } from '@/components/ui/button';
 import { Avatar, Badge, EmptyState, Skeleton } from '@/components/ui/card';
@@ -49,7 +50,7 @@ export default function ParentPtm() {
                     )}
                   </span>
                   {t.booking && (
-                    <Button variant="ghost" size="sm" onClick={() => cancel.mutate(t.booking!.id)} loading={cancel.isPending}>
+                    <Button variant="ghost" size="sm" onClick={async () => (await confirmAction({ title: `Cancel your meeting with ${t.name}?`, description: 'The slot is freed for other families; you can book another time if one is open.', confirmLabel: 'Cancel booking', cancelLabel: 'Keep booking' })) && cancel.mutate(t.booking!.id)} loading={cancel.isPending}>
                       Cancel
                     </Button>
                   )}

@@ -2,6 +2,7 @@
 
 import { CalendarClock, ChevronLeft, ChevronRight, Coffee, Plus, Save, Trash2, UserRoundX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { SectionSelect, useSections } from '@/components/app/pickers';
@@ -356,7 +357,7 @@ function Cover() {
                           <span className="flex items-center gap-2">
                             <Badge tone="success">{p.substitution.name}</Badge>
                             {canAssign && (
-                              <Button variant="ghost" size="icon" onClick={() => unassign.mutate(p.substitution!.id)} aria-label="Remove substitution">
+                              <Button variant="ghost" size="icon" onClick={async () => (await confirmAction({ title: `Remove ${p.substitution!.name} as cover?`, description: `${p.slotLabel} · ${p.sectionName} will need cover again.`, confirmLabel: 'Remove cover' })) && unassign.mutate(p.substitution!.id)} aria-label="Remove substitution">
                                 <X className="size-4" />
                               </Button>
                             )}

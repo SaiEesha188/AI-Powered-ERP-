@@ -2,6 +2,7 @@
 
 import { ExternalLink, FileText, Library, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { ListCard } from '@/components/app/mobile-shell';
 import { ShareSheet } from '@/components/app/share-material';
@@ -63,7 +64,7 @@ export default function TeacherMaterials() {
                   </span>
                 </a>
                 {m.createdBy === me.user.id && (
-                  <button className="rounded-lg p-2 text-text-3 active:bg-danger-soft active:text-danger" onClick={() => remove.mutate(m.id)} aria-label={`Remove ${m.title}`}>
+                  <button className="rounded-lg p-2 text-text-3 active:bg-danger-soft active:text-danger" onClick={async () => (await confirmAction({ title: `Remove “${m.title}”?`, description: 'Families and students can no longer open it.', confirmLabel: 'Remove' })) && remove.mutate(m.id)} aria-label={`Remove ${m.title}`}>
                     <Trash2 className="size-5" />
                   </button>
                 )}

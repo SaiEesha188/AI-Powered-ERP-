@@ -4,6 +4,7 @@ import { AlertTriangle, Ban, Download, FileDown, IndianRupee, MessageSquareWarni
 import { type FormEvent, useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { SearchInput, SectionSelect } from '@/components/app/pickers';
@@ -252,7 +253,7 @@ function InvoiceSheet({ id, onClose }: { id: string; onClose: () => void }) {
             </Badge>
             <span className="text-[13px] text-text-3">Due {formatDate(i.dueDate)}</span>
             {can('fees.manage') && i.status === 'open' && i.paid === 0 && (
-              <Button variant="ghost" size="sm" className="ml-auto" onClick={() => cancel.mutate(undefined)} loading={cancel.isPending}>
+              <Button variant="ghost" size="sm" className="ml-auto" onClick={async () => (await confirmAction({ title: `Cancel invoice ${i.number}?`, description: `${i.studentName} no longer owes this amount and it leaves the dues list. This cannot be undone.`, confirmLabel: 'Cancel invoice', cancelLabel: 'Keep invoice' })) && cancel.mutate(undefined)} loading={cancel.isPending}>
                 <Ban className="size-4" /> Cancel invoice
               </Button>
             )}
@@ -458,7 +459,7 @@ function Structures() {
                 {can('fees.manage') && (
                   <div className="mt-3 flex flex-wrap justify-end gap-2">
                     {s.students === 0 && (
-                      <Button variant="ghost" size="sm" onClick={() => remove.mutate(s.id)}>
+                      <Button variant="ghost" size="sm" onClick={async () => (await confirmAction({ title: `Remove the fee structure “${s.name}”?`, description: 'No student has been assigned to it yet, so no invoices are affected.', confirmLabel: 'Remove' })) && remove.mutate(s.id)}>
                         <X className="size-4" /> Remove
                       </Button>
                     )}

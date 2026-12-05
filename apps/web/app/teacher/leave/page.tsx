@@ -2,6 +2,7 @@
 
 import { CalendarOff, Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { Badge, EmptyState, Progress, Skeleton } from '@/components/ui/card';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
@@ -64,7 +65,7 @@ export default function TeacherLeave() {
               {r.decisionNote && <p className="mt-1 rounded-xl bg-surface-2 px-3 py-2 text-[13px] text-text-2">“{r.decisionNote}”</p>}
               {r.status === 'pending' && (
                 <div className="mt-2 flex justify-end">
-                  <Button variant="ghost" size="sm" onClick={() => cancel.mutate(r.id)} loading={cancel.isPending}>
+                  <Button variant="ghost" size="sm" onClick={async () => (await confirmAction({ title: 'Withdraw this leave application?', description: 'The office stops seeing it. Apply again if you still need the leave.', confirmLabel: 'Withdraw', cancelLabel: 'Keep it' })) && cancel.mutate(r.id)} loading={cancel.isPending}>
                     Withdraw
                   </Button>
                 </div>

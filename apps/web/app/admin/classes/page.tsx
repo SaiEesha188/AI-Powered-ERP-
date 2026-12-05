@@ -2,6 +2,7 @@
 
 import { BookMarked, Layers, Pencil, Plus, UserRound, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { useSections } from '@/components/app/pickers';
@@ -323,7 +324,7 @@ function AssignDialog({ section: opened, subjects, onClose }: { section: Section
               <li key={a.id} className="flex items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
                 <span className="w-28 font-medium">{a.subjectName}</span>
                 <span className="flex-1 text-text-2">{a.staffName}</span>
-                <button className="rounded-lg p-1 text-text-3 hover:bg-danger-soft hover:text-danger" onClick={() => unassign.mutate(a.id)} aria-label={`Remove ${a.staffName} from ${a.subjectName}`}>
+                <button className="rounded-lg p-1 text-text-3 hover:bg-danger-soft hover:text-danger" onClick={async () => (await confirmAction({ title: `Remove ${a.staffName} from ${a.subjectName}?`, description: `They stop seeing this ${section.className} · ${section.name} subject in the teacher app. Homework and marks already entered stay.`, confirmLabel: 'Remove' })) && unassign.mutate(a.id)} aria-label={`Remove ${a.staffName} from ${a.subjectName}`}>
                   <X className="size-4" />
                 </button>
               </li>

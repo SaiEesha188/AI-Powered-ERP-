@@ -3,6 +3,7 @@
 import { ClipboardPen, Plus, Save, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { EXAM_STATUS } from '@/components/app/status';
 import { PageHeader } from '@/components/app/page';
@@ -197,7 +198,7 @@ function AssessmentTypeRow({ type, editable }: { type: AssessmentType; editable:
           <Button variant="ghost" size="icon" onClick={() => save.mutate({ name: form.name, weightage: Number(form.weightage), seq: type.seq })} disabled={!dirty} loading={save.isPending} aria-label="Save">
             <Save className="size-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => remove.mutate(undefined)} aria-label="Delete">
+          <Button variant="ghost" size="icon" onClick={async () => (await confirmAction({ title: `Delete the ${type.name} assessment type?`, description: 'Weightages of the other types are not changed; check they still add up to 100%.', confirmLabel: 'Delete' })) && remove.mutate(undefined)} aria-label="Delete">
             <Trash2 className="size-4 text-danger" />
           </Button>
         </>

@@ -2,6 +2,7 @@
 
 import { ExternalLink, FileText, Library, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { ShareSheet } from '@/components/app/share-material';
@@ -95,7 +96,7 @@ export default function MaterialsPage() {
                       </div>
                       <Badge tone={AUDIENCE[m.audience].tone}>{AUDIENCE[m.audience].label}</Badge>
                       {can('materials.manage') && (
-                        <button className="rounded-lg p-1.5 text-text-3 opacity-0 hover:bg-danger-soft hover:text-danger group-hover:opacity-100 focus:opacity-100" onClick={() => remove.mutate(m.id)} aria-label={`Remove ${m.title}`}>
+                        <button className="rounded-lg p-1.5 text-text-3 opacity-0 hover:bg-danger-soft hover:text-danger group-hover:opacity-100 focus:opacity-100" onClick={async () => (await confirmAction({ title: `Remove “${m.title}”?`, description: 'Families and students can no longer open it.', confirmLabel: 'Remove' })) && remove.mutate(m.id)} aria-label={`Remove ${m.title}`}>
                           <Trash2 className="size-4" />
                         </button>
                       )}

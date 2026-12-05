@@ -642,6 +642,48 @@ const steps = {
     await page.context().close();
   },
 
+  // Deleting, removing or cancelling always asks first, and backing out changes nothing.
+  async confirmations() {
+    const page = await open();
+    await login(page, `+91${state.admin}`, 'admin');
+    await go(page, '/admin/calendar?month=2026-12');
+    await page.getByText('Christmas').first().hover();
+    await page.getByRole('button', { name: 'Delete Christmas' }).click();
+    let d = dialog(page);
+    await d.getByText('Delete “Christmas”?').waitFor();
+    await shot(page, 'confirm-delete-event');
+    await d.getByRole('button', { name: 'Cancel' }).click();
+    await d.waitFor({ state: 'detached' });
+    await go(page, '/admin/calendar?month=2026-12');
+    await page.getByText('Christmas').first().waitFor();
+
+    await go(page, '/admin/access');
+    await page.getByRole('button', { name: /^Remove / }).first().click();
+    d = dialog(page);
+    await d.getByText(/^Remove the .* role from /).waitFor();
+    await shot(page, 'confirm-remove-role');
+    await page.keyboard.press('Escape');
+    await d.waitFor({ state: 'detached' });
+
+    // From a dropdown menu: the menu closes and the dialog stays open.
+    await go(page, '/admin/students');
+    await page.getByText('Anya Rao').first().click();
+    await page.waitForURL(/\/admin\/students\/[0-9a-f-]{36}/);
+    await page.getByRole('button', { name: /Add guardian|guardian/i }).first().waitFor().catch(() => {});
+    const opts = page.getByRole('button', { name: /^Options for / });
+    if (await opts.count()) {
+      await opts.first().click();
+      const remove = page.getByRole('menuitem', { name: 'Remove' });
+      if (await remove.count()) {
+        await remove.click();
+        d = dialog(page);
+        await d.getByText(/as a guardian\?/).waitFor();
+        await d.getByRole('button', { name: 'Cancel' }).click();
+      }
+    }
+    await page.context().close();
+  },
+
   async parent() {
     const page = await open('mobile');
     await login(page, `+91${state.parent}`, 'parent');
