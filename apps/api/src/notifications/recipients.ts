@@ -347,6 +347,22 @@ const pickup: Handler = async (tx, payload, institute) => {
   return { sourceType: 'gate_entry', sourceId: row.id, recipients: familyRecipients(rows, institute, (g) => ({ studentName: g.studentName, byName: row.name, time, instituteName: institute.name })), forceImmediate: true };
 };
 
+const attendanceReminder: Handler = async (tx, payload) => {
+  const [row] = await tx
+    .select({ id: sections.id, name: sections.name, className: classes.name, staffId: sections.classTeacherId })
+    .from(sections)
+    .innerJoin(classes, eq(classes.id, sections.classId))
+    .where(eq(sections.id, payload.sectionId as string));
+  if (!row?.staffId) return { recipients: [] };
+  const [teacher] = await tx.select({ name: users.name }).from(staff).innerJoin(users, eq(users.id, staff.userId)).where(eq(staff.id, row.staffId));
+  return {
+    sourceType: 'section',
+    sourceId: row.id,
+    recipients: await staffRecipient(tx, row.staffId, { staffName: teacher?.name.split(' ')[0] ?? '', sectionName: `${row.className} ${row.name}`, link: payload.link as string }),
+    forceImmediate: true,
+  };
+};
+
 const ptmBooked: Handler = async (tx, payload) => {
   const [row] = await tx
     .select({ id: ptmBookings.id, staffId: ptmSlots.staffId, studentName: students.name, date: ptmSlots.date, time: ptmSlots.startTime })
@@ -367,6 +383,7 @@ export const HANDLERS: Partial<Record<NotificationEventType, Handler>> = {
   'student.birthday': birthday,
   'student.pickup': pickup,
   'ptm.booked': ptmBooked,
+  'attendance.reminder': attendanceReminder,
   'attendance.absent': absent,
   'calendar.published': calendarPublished,
   'homework.posted': homeworkPosted,

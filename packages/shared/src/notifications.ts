@@ -16,6 +16,7 @@ export const NOTIFICATION_EVENTS = {
   'student.birthday': { label: 'Birthday wishes', template: 'birthday', defaultTiming: 'immediate' },
   'student.pickup': { label: 'Early pickup recorded at the gate', template: 'pickup', defaultTiming: 'immediate' },
   'ptm.booked': { label: 'PTM slot booked', template: 'ptm_booked', defaultTiming: 'immediate' },
+  'attendance.reminder': { label: 'Attendance not marked (reminder to the class teacher)', template: 'attendance_reminder', defaultTiming: 'immediate' },
 } as const satisfies Record<string, { label: string; template: string; defaultTiming: 'immediate' | 'digest' }>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;
@@ -114,6 +115,15 @@ MESSAGE_TEMPLATES.fee_receipt = {
     hi: '{{instituteName}} को {{studentName}} की फीस के लिए Rs {{amount}} प्राप्त हुए। रसीद {{receiptNo}}। शेष बकाया: Rs {{balance}}।',
   },
 };
+MESSAGE_TEMPLATES.attendance_reminder = {
+  whatsappName: 'attendance_reminder_v1',
+  params: ['staffName', 'sectionName', 'link'],
+  bodies: {
+    en: 'Hi {{staffName}}, attendance for {{sectionName}} has not been marked yet today. Please mark it now: {{link}}',
+    hi: 'नमस्ते {{staffName}}, आज {{sectionName}} की उपस्थिति अभी तक दर्ज नहीं हुई है। कृपया अभी दर्ज करें: {{link}}',
+  },
+};
+
 MESSAGE_TEMPLATES.fee_reminder = {
   whatsappName: 'fee_reminder_v1',
   params: ['studentName', 'amount', 'dueDate', 'instituteName', 'link'],

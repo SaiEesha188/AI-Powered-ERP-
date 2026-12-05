@@ -16,11 +16,12 @@ import {
   type Tx,
 } from '@erp/db';
 import { AppError, type DefaultersQuery, type MarkAttendanceInput } from '@erp/shared';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { TeachingScope } from '../academics/teaching-scope.js';
 import { CalendarEventsService } from '../calendar/calendar-events.service.js';
 import { addDays, loadInstitute, localDate } from '../common/institute.js';
 import { currentContext, currentTenant } from '../common/request-context.js';
+import { CONFIG, type Config } from '../config.js';
 import { AuditService, TenantDb } from '../core/core.module.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
@@ -53,6 +54,7 @@ export class AttendanceService {
     private readonly calendar: CalendarEventsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   /** The class register for a day, defaulting unmarked students to present (ATT-02). */
@@ -230,6 +232,30 @@ export class AttendanceService {
         },
         sections: result,
         notMarked: open.filter((r) => !r.marked).map((r) => ({ sectionId: r.sectionId, className: r.className, sectionName: r.sectionName })),
+      };
+    });
+  }
+
+  /**
+   * Nudges the class teacher of every section still unmarked today (WhatsApp and push), with a
+   * link straight to that section's register. Sections without a class teacher are listed back.
+   */
+  async remindUnmarked() {
+    const today = await this.tenantDb.run(async (tx) => localDate((await loadInstitute(tx)).timezone));
+    const summary = await this.dailySummary(today);
+    return this.tenantDb.run(async (tx) => {
+      const ids = summary.notMarked.map((s) => s.sectionId);
+      const rows = ids.length ? await tx.select({ id: sections.id, classTeacherId: sections.classTeacherId }).from(sections).where(inArray(sections.id, ids)) : [];
+      const reminded = new Set(rows.filter((r) => r.classTeacherId).map((r) => r.id));
+      for (const sectionId of reminded) {
+        await this.notifications.emit(tx, 'attendance.reminder', { sectionId, date: today, link: `${this.config.PUBLIC_APP_URL}/teacher/attendance/${sectionId}` });
+      }
+      await this.audit.record(tx, { action: 'attendance.remind', entity: 'institute', entityId: currentTenant().instituteId, after: { date: today, sections: [...reminded] } });
+      return {
+        date: today,
+        notMarked: ids.length,
+        reminded: reminded.size,
+        withoutClassTeacher: summary.notMarked.filter((s) => !reminded.has(s.sectionId)).map((s) => `${s.className} · ${s.sectionName}`),
       };
     });
   }

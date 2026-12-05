@@ -43,7 +43,10 @@ export class SectionsService {
 
   list(query: ListSectionsQuery) {
     return this.tenantDb.run(async (tx) => {
-      const yearId = query.academicYearId ?? (await this.currentYearId(tx));
+      // A school that has not set its current year yet simply has no sections to list.
+      const [current] = query.academicYearId ? [] : await tx.select({ id: academicYears.id }).from(academicYears).where(eq(academicYears.isCurrent, true));
+      const yearId = query.academicYearId ?? current?.id;
+      if (!yearId) return [];
       const rows = await tx
         .select({ ...sectionColumns, className: classes.name, classLevel: classes.level })
         .from(sections)

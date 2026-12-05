@@ -1,8 +1,9 @@
-import { and, asc, classes, classSubjects, eq, inArray, notInArray, sections, subjects, teacherAssignments, type Tx } from '@erp/db';
+import { academicYears, and, asc, classes, classSubjects, eq, inArray, notInArray, sections, subjects, teacherAssignments, type Tx } from '@erp/db';
 import {
   AppError,
   type CreateClassInput,
   type CreateSubjectInput,
+  type QuickSetupInput,
   type SetClassSubjectsInput,
   type UpdateClassInput,
   type UpdateSubjectInput,
@@ -80,6 +81,57 @@ export class ClassesService {
       }
       await this.audit.record(tx, { action: 'class.subjects.set', entity: 'class', entityId: classId, before, after: input.subjects });
       return (await this.listClassesIn(tx)).find((c) => c.id === classId)!;
+    });
+  }
+
+  /**
+   * A new school's skeleton in one go: the chosen subjects, classes, each class's subjects and its
+   * sections in the current year. Anything that already exists (same subject code, class name or
+   * section) is kept as it is, so running it again only fills gaps.
+   */
+  quickSetup(input: QuickSetupInput) {
+    return this.tenantDb.run(async (tx) => {
+      const { instituteId } = currentTenant();
+      const [year] = await tx.select({ id: academicYears.id }).from(academicYears).where(eq(academicYears.isCurrent, true));
+      if (input.sections.length && !year) throw new AppError('invalid', 'Set the current academic year first; sections belong to a year');
+
+      const created = { subjects: 0, classes: 0, sections: 0 };
+      const subjectIds = new Map((await tx.select({ id: subjects.id, code: subjects.code }).from(subjects)).map((s) => [s.code.toUpperCase(), s.id]));
+      for (const s of input.subjects) {
+        if (subjectIds.has(s.code.toUpperCase())) continue;
+        const [row] = await tx.insert(subjects).values({ instituteId, ...s }).returning({ id: subjects.id });
+        subjectIds.set(s.code.toUpperCase(), row!.id);
+        created.subjects += 1;
+      }
+
+      const classIds = new Map((await tx.select({ id: classes.id, name: classes.name }).from(classes)).map((c) => [c.name.toLowerCase(), c.id]));
+      for (const c of input.classes) {
+        let classId = classIds.get(c.name.toLowerCase());
+        if (!classId) {
+          const [row] = await tx.insert(classes).values({ instituteId, name: c.name, level: c.level }).returning({ id: classes.id });
+          classId = row!.id;
+          classIds.set(c.name.toLowerCase(), classId);
+          created.classes += 1;
+        }
+        const wanted = c.subjectCodes.map((code) => subjectIds.get(code.toUpperCase())).filter((id): id is string => Boolean(id));
+        if (c.subjectCodes.length !== wanted.length) throw new AppError('invalid', `Unknown subject code for ${c.name}`);
+        if (wanted.length) {
+          await tx
+            .insert(classSubjects)
+            .values(wanted.map((subjectId) => ({ instituteId, classId: classId!, subjectId, periodsPerWeek: null })))
+            .onConflictDoNothing();
+        }
+        if (year && input.sections.length) {
+          const rows = await tx
+            .insert(sections)
+            .values(input.sections.map((name) => ({ instituteId, classId: classId!, academicYearId: year.id, name, classTeacherId: null })))
+            .onConflictDoNothing()
+            .returning({ id: sections.id });
+          created.sections += rows.length;
+        }
+      }
+      await this.audit.record(tx, { action: 'academics.quick_setup', entity: 'institute', entityId: instituteId, after: { ...created, classes: input.classes.map((c) => c.name), sections: input.sections } });
+      return created;
     });
   }
 

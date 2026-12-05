@@ -143,6 +143,15 @@ export const updateSectionSchema = z
   .partial();
 export const createAssignmentSchema = z.object({ staffId: z.uuid(), subjectId: z.uuid() });
 export const listSectionsQuerySchema = z.object({ academicYearId: z.uuid().optional(), classId: z.uuid().optional() });
+/** One step for a new school: classes, their sections this year and their subjects. Existing ones are kept. */
+export const quickSetupSchema = z.object({
+  subjects: z.array(createSubjectSchema).max(40),
+  classes: z
+    .array(createClassSchema.extend({ subjectCodes: z.array(createSubjectSchema.shape.code).max(40) }))
+    .min(1)
+    .max(30),
+  sections: z.array(createSectionSchema.shape.name).max(12),
+});
 
 // --- students and guardians (M05) ---
 export const GUARDIAN_RELATIONS = ['mother', 'father', 'guardian', 'other'] as const;
@@ -222,6 +231,7 @@ export type CreateSectionInput = z.infer<typeof createSectionSchema>;
 export type UpdateSectionInput = z.infer<typeof updateSectionSchema>;
 export type CreateAssignmentInput = z.infer<typeof createAssignmentSchema>;
 export type ListSectionsQuery = z.infer<typeof listSectionsQuerySchema>;
+export type QuickSetupInput = z.infer<typeof quickSetupSchema>;
 
 // --- holidays and events (CAL-03..06) ---
 export const CALENDAR_EVENT_TYPES = ['holiday', 'half_day', 'event', 'exam', 'ptm'] as const;

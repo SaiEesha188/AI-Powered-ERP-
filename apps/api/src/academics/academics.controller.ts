@@ -9,6 +9,8 @@ import {
   createSubjectSchema,
   type ListSectionsQuery,
   listSectionsQuerySchema,
+  type QuickSetupInput,
+  quickSetupSchema,
   type SetClassSubjectsInput,
   setClassSubjectsSchema,
   type UpdateClassInput,
@@ -38,6 +40,12 @@ export class ClassesController {
   @RequirePermissions('academics.manage')
   create(@Body(new ZodPipe(createClassSchema)) body: CreateClassInput) {
     return this.classes.createClass(body);
+  }
+
+  @Post('quick-setup')
+  @RequirePermissions('academics.manage')
+  quickSetup(@Body(new ZodPipe(quickSetupSchema)) body: QuickSetupInput) {
+    return this.classes.quickSetup(body);
   }
 
   @Patch(':id')

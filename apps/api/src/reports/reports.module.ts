@@ -11,10 +11,12 @@ import {
   desc,
   enrollments,
   eq,
+  exams,
   gateEntries,
   invoices,
   leaveRequests,
   payments,
+  reportCards,
   staffAttendance,
   substitutions,
   timetableEntries,
@@ -252,6 +254,14 @@ export class DashboardsService {
 
       const [circ] = await tx.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(announcements).where(eq(announcements.status, 'pending_approval'));
       items.push({ key: 'circulars', needs: 'comms.view', label: 'Circulars approved', done: (circ?.n ?? 0) === 0, count: circ?.n ?? 0, detail: circ?.n ? `${circ.n} waiting for approval` : 'Nothing pending', href: '/admin/circulars' });
+
+      // Report cards generated but not yet published: only the principal can release them.
+      const waiting = await tx
+        .selectDistinct({ id: exams.id, name: exams.name })
+        .from(reportCards)
+        .innerJoin(exams, eq(exams.id, reportCards.examId))
+        .where(and(eq(reportCards.status, 'draft'), sql`${exams.status} <> 'published'`));
+      items.push({ key: 'results', needs: 'report_cards.publish', label: 'Results published', done: waiting.length === 0, count: waiting.length, detail: waiting.length ? `Ready to publish: ${waiting.map((e) => e.name).join(', ')}` : 'Nothing waiting', href: waiting.length === 1 ? `/admin/exams/${waiting[0]!.id}` : '/admin/exams' });
 
       const [fees] = await tx.select({ overdue: sql<number>`count(distinct ${invoices.studentId}) filter (where ${invoices.status} = 'open' and ${invoices.dueDate} < ${today})`.mapWith(Number) }).from(invoices);
       const [collected] = await tx.select({ amount: sql<number>`coalesce(sum(${payments.amount}), 0)`.mapWith(Number), n: sql<number>`count(*)`.mapWith(Number) }).from(payments).where(eq(payments.paidOn, today));

@@ -7,7 +7,7 @@ import {
   markAttendanceSchema,
   monthQuerySchema,
 } from '@erp/shared';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import type { z } from 'zod';
 import { RequireInstitute, RequirePermissions } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -42,6 +42,14 @@ export class AttendanceController {
   @RequirePermissions('attendance.view')
   daily(@Query(new ZodPipe(attendanceDateQuerySchema)) q: z.infer<typeof attendanceDateQuerySchema>) {
     return this.attendance.dailySummary(q.date);
+  }
+
+  /** Office: remind class teachers whose sections are still unmarked today. */
+  @Post('reminders')
+  @HttpCode(200)
+  @RequirePermissions('attendance.view', 'staff_attendance.view')
+  remind() {
+    return this.attendance.remindUnmarked();
   }
 
   @Get('reports/trend')
