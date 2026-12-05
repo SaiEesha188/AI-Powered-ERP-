@@ -72,7 +72,7 @@ export default function ParentResults() {
           <ul className="space-y-2.5">
             {cards.map((c) => (
               <li key={c.id}>
-                <ListCard href={`/parent/results/${c.id}`} className="flex items-center gap-3">
+                <ListCard href={`/parent/results/${c.id}?child=${child.id}`} className="flex items-center gap-3">
                   <span className={cn('inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold', c.passed ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning')}>{c.grade ?? '—'}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">{c.examName}</span>

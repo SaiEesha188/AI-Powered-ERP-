@@ -94,6 +94,11 @@ function ExamDetailPage({ id }: { id: string }) {
                 <Send className="size-4" /> Publish results
               </Button>
             )}
+            {e.status === 'locked' && e.reportCards.total > 0 && !can('report_cards.publish') && (
+              <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-warning-soft px-3 py-2 text-[13px] font-medium text-warning">
+                <Send className="size-4" /> Ready for the principal to approve and publish
+              </span>
+            )}
           </>
         }
       />

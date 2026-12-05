@@ -4,7 +4,7 @@ import { BookOpen, CheckCircle2, Clock3, Link2, MessageSquareQuote, Zap } from '
 import { AttachmentList } from '@/components/app/attachments';
 import { useChild } from '@/components/app/child';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/card';
-import { addDays, relativeDay, todayLocal } from '@/lib/cn';
+import { addDays, relativeDayInline, todayLocal } from '@/lib/cn';
 import { useApi } from '@/lib/query';
 import type { Homework } from '@/lib/types';
 
@@ -32,7 +32,7 @@ export default function ParentHomework() {
       ) : (
         [...groups.entries()].map(([date, hs]) => (
           <section key={date}>
-            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-3">{date < today ? `Was due ${relativeDay(date).toLowerCase()}` : `Due ${relativeDay(date).toLowerCase()}`}</h2>
+            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-3">{date < today ? `Was due ${relativeDayInline(date)}` : `Due ${relativeDayInline(date)}`}</h2>
             <ul className="space-y-2.5">
               {hs.map((h) => {
                 const mark = typeof h.completion === 'string' ? MARK[h.completion] : null;

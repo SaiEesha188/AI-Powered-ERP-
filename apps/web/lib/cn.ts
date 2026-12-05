@@ -44,6 +44,12 @@ export function relativeDay(date: string) {
   return formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+/** relativeDay for the middle of a sentence: "due tomorrow", "due Mon, 7 Dec". */
+export function relativeDayInline(date: string) {
+  const r = relativeDay(date);
+  return ['Today', 'Tomorrow', 'Yesterday'].includes(r) ? r.toLowerCase() : r;
+}
+
 export function percent(value: number | null | undefined) {
   return value === null || value === undefined ? '—' : `${Math.round(value * 10) / 10}%`;
 }

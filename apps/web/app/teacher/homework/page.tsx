@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ListCard } from '@/components/app/mobile-shell';
 import { Section } from '@/components/app/page';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/card';
-import { addDays, relativeDay, todayLocal } from '@/lib/cn';
+import { addDays, relativeDayInline, todayLocal } from '@/lib/cn';
 import { useApi } from '@/lib/query';
 import type { Homework } from '@/lib/types';
 
@@ -66,7 +66,7 @@ function HomeworkList({ items }: { items: Homework[] }) {
                   {h.attachments.length > 0 && <Paperclip className="size-3.5 shrink-0 text-text-3" />}
                 </span>
                 <span className="mt-0.5 block text-[12.5px] text-text-3">
-                  Due {relativeDay(h.dueDate).toLowerCase()}
+                  Due {relativeDayInline(h.dueDate)}
                   {c && c.done + c.late > 0 ? ` · ${c.done + c.late} checked` : ''}
                 </span>
               </span>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
+import { SetupGuide } from '@/components/app/setup-guide';
 import { AttendanceTrend } from '@/components/app/trend-chart';
 import { EVENT_TYPE } from '@/components/app/status';
 import { buttonStyles } from '@/components/ui/button';
@@ -60,6 +61,7 @@ export default function OverviewPage() {
         description={p ? `${formatDate(p.date, { weekday: 'long', day: 'numeric', month: 'long' })} · here is how your school is doing today` : 'Loading today’s picture…'}
       />
 
+      <SetupGuide />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {a ? (
           <>

@@ -194,7 +194,7 @@ function OnboardSheet({ onClose }: { onClose: () => void }) {
           </Field>
           <Field label="Board" hint="Optional">{(id) => <Input id={id} placeholder="CBSE" value={form.board} onChange={set('board')} />}</Field>
           <Field label="Subdomain" hint="Lowercase letters, digits, hyphens" className="sm:col-span-2">
-            {(id) => <Input id={id} placeholder="sunrise" value={form.subdomain} onChange={(e) => setForm({ ...form, subdomain: e.target.value.toLowerCase() })} required pattern="[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])" />}
+            {(id) => <Input id={id} placeholder="sunrise" value={form.subdomain} onChange={(e) => setForm({ ...form, subdomain: e.target.value.toLowerCase() })} required pattern="[a-z0-9]([a-z0-9\-]{1,61}[a-z0-9])" />}
           </Field>
         </fieldset>
         <fieldset className="grid gap-4 sm:grid-cols-2">

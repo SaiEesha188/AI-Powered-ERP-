@@ -55,7 +55,18 @@ export default function YearsPage() {
         <Skeleton className="h-64" />
       ) : !years.data?.length ? (
         <Card>
-          <EmptyState icon={CalendarRange} title="No academic year yet" description="Create one and mark it current; classes and sections hang off it." />
+          <EmptyState
+            icon={CalendarRange}
+            title="No academic year yet"
+            description="Create this year first: sections, attendance, exams and fees all belong to it."
+            action={
+              manage && (
+                <Button onClick={() => setCreating(true)}>
+                  <Plus className="size-4" /> Create this year
+                </Button>
+              )
+            }
+          />
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
@@ -109,7 +120,7 @@ export default function YearsPage() {
           })}
         </div>
       )}
-      {creating && <NewYearSheet onClose={() => setCreating(false)} />}
+      {creating && <NewYearSheet first={!current} onClose={() => setCreating(false)} />}
       {promoteInto && <PromoteSheet year={promoteInto} onClose={() => setPromoteInto(null)} />}
       <Dialog
         open={!!confirmCurrent}
@@ -128,9 +139,24 @@ export default function YearsPage() {
   );
 }
 
-function NewYearSheet({ onClose }: { onClose: () => void }) {
-  const [form, setForm] = useState({ name: '', startDate: '', endDate: '' });
-  const create = useMutate((body: object) => api('/academic-years', { method: 'POST', body }), { invalidate: ['/academic-years'], success: 'Academic year created', onSuccess: onClose });
+/** The current Indian school year (April to March), as a starting suggestion. */
+function suggestedYear() {
+  const now = new Date();
+  const start = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  return { name: `${start}–${String(start + 1).slice(2)}`, startDate: `${start}-04-01`, endDate: `${start + 1}-03-31` };
+}
+
+function NewYearSheet({ first, onClose }: { first: boolean; onClose: () => void }) {
+  const [form, setForm] = useState(first ? suggestedYear() : { name: '', startDate: '', endDate: '' });
+  // A school's first year becomes the current one straight away: nothing works without it.
+  const create = useMutate(
+    async (body: object) => {
+      const year = await api<{ id: string }>('/academic-years', { method: 'POST', body });
+      if (first) await api(`/academic-years/${year.id}/make-current`, { method: 'POST' });
+      return year;
+    },
+    { invalidate: ['/'], success: first ? 'Academic year created and set as current' : 'Academic year created', onSuccess: onClose },
+  );
   function submit(e: FormEvent) {
     e.preventDefault();
     create.mutate(form);

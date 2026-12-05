@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, Badge, Card, CardBody, Skeleton } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/overlay';
 import { api } from '@/lib/api';
-import { cn, relativeDay, todayLocal } from '@/lib/cn';
+import { cn, relativeDayInline, todayLocal } from '@/lib/cn';
 import { useApi, useMutate } from '@/lib/query';
 import type { Homework } from '@/lib/types';
 
@@ -65,7 +65,7 @@ export default function HomeworkReview({ params }: { params: Promise<{ id: strin
         <CardBody>
           <div className="flex items-center gap-2">
             <Badge tone="brand">{h.subjectName}</Badge>
-            <Badge tone={h.dueDate === todayLocal() ? 'warning' : 'neutral'}>Due {relativeDay(h.dueDate).toLowerCase()}</Badge>
+            <Badge tone={h.dueDate === todayLocal() ? 'warning' : 'neutral'}>Due {relativeDayInline(h.dueDate)}</Badge>
           </div>
           <h1 className="mt-3 text-lg font-semibold leading-snug">{h.title}</h1>
           {h.instructions && <p className="mt-2 whitespace-pre-wrap text-[14px] text-text-2">{h.instructions}</p>}

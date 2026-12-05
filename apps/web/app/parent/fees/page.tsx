@@ -72,7 +72,7 @@ export default function ParentFees() {
           <ul className="space-y-2.5">
             {f.payments.map((p) => (
               <li key={p.id}>
-                <ListCard href={`/parent/fees/receipts/${p.id}`} className="flex items-center gap-3">
+                <ListCard href={`/parent/fees/receipts/${p.id}?child=${child.id}`} className="flex items-center gap-3">
                   <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success">
                     <IndianRupee className="size-5" />
                   </span>
@@ -139,7 +139,7 @@ function PayOnline({ childId, invoiceId, amount }: { childId: string; invoiceId:
         const r = await api<{ paymentId: string; receiptNo: string }>(`/family/children/${childId}/fees/orders/${order.orderId}/confirm`, { method: 'POST', body: { providerPaymentId, signature } });
         await invalidate(['/family']);
         toast.success(`Paid · receipt ${r.receiptNo}`);
-        router.push(`/parent/fees/receipts/${r.paymentId}`);
+        router.push(`/parent/fees/receipts/${r.paymentId}?child=${childId}`);
       };
       if (order.provider === 'console') {
         await confirm(`pay_console_${Date.now()}`, 'console');

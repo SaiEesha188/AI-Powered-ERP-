@@ -21,16 +21,22 @@ export function useChild() {
 /** USR-05: all siblings under one login; the chosen child is remembered on this phone. */
 export function ChildProvider({ children: content }: { children: ReactNode }) {
   const list = useApi<Child[]>('/family/children');
-  const [selected, setSelected] = useState<string | null>(null);
+  // undefined until this phone's saved choice (or the link's ?child=) has been read, so pages never
+  // fetch the first child's data for a link that is about a sibling.
+  const [selected, setSelected] = useState<string | null | undefined>(undefined);
   useEffect(() => {
+    // A link for one child (a report card in a WhatsApp message or push, a receipt) carries
+    // ?child=<id> so it opens on that child even when a sibling was chosen last.
+    const fromLink = new URLSearchParams(window.location.search).get('child');
     try {
-      setSelected(localStorage.getItem(KEY));
+      if (fromLink) localStorage.setItem(KEY, fromLink);
+      setSelected(fromLink ?? localStorage.getItem(KEY));
     } catch {
-      // storage blocked: default to the first child
+      setSelected(fromLink); // storage blocked: the link's child, else the first child
     }
   }, []);
 
-  if (list.isLoading) return <Skeleton className="m-4 h-40 rounded-2xl" />;
+  if (list.isLoading || selected === undefined) return <Skeleton className="m-4 h-40 rounded-2xl" />;
   const kids = list.data ?? [];
   if (!kids.length) {
     return (

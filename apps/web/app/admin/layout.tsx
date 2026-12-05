@@ -35,6 +35,7 @@ import { Copilot } from '@/components/app/copilot';
 import { UserMenu } from '@/components/app/user-menu';
 import { Logo } from '@/components/brand';
 import { cn } from '@/lib/cn';
+import { useApi } from '@/lib/query';
 import type { Terminology } from '@/lib/types';
 
 interface NavItem {
@@ -108,7 +109,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-3">{g.group}</p>
               <ul className="space-y-0.5">
                 {items.map((item) => {
-                  const active = item.href === '/admin' ? path === '/admin' : path.startsWith(item.href);
+                  const active = item.href === '/admin' ? path === '/admin' : path === item.href || path.startsWith(`${item.href}/`);
                   return (
                     <li key={item.href}>
                       <Link
@@ -132,6 +133,27 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </div>
     </nav>
+  );
+}
+
+/** Nothing that belongs to a year works until one is current; say so on every page, once. */
+function NoYearBanner() {
+  const { can, term } = useApp();
+  const path = usePathname();
+  const years = useApi<{ id: string; isCurrent: boolean }[]>(can('calendar.view') ? '/academic-years' : null);
+  if (!years.data || years.data.some((y) => y.isCurrent) || path.startsWith('/admin/years')) return null;
+  return (
+    <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm sm:flex-row sm:items-center">
+      <CalendarRange className="size-5 shrink-0 text-warning" aria-hidden />
+      <p className="flex-1 text-text">
+        <span className="font-semibold">Set the current academic year.</span> {term.section}s, attendance, exams and fees belong to a year, so they stay empty until one is current.
+      </p>
+      {can('calendar.manage') && (
+        <Link href="/admin/years" className="inline-flex h-9 items-center justify-center rounded-[10px] bg-brand px-3 text-[13px] font-semibold text-white">
+          Set up the year
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -170,7 +192,10 @@ function Shell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 animate-in">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 animate-in">
+          <NoYearBanner />
+          {children}
+        </main>
         <Copilot />
       </div>
     </div>

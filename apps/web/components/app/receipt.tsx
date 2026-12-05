@@ -18,14 +18,14 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
         </div>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-4 text-sm">
-        <Row label="Received from" value={`Parent of ${r.studentName}`} />
+        <Row label="Received from" value={r.method === 'online' && r.receivedBy ? `${r.receivedBy} (parent)` : `Parent of ${r.studentName}`} />
         <Row label="Student" value={`${r.studentName} · Adm. ${r.admissionNo}`} />
         <Row label="Class" value={r.className ? `${r.className} · ${r.sectionName}` : '—'} />
         <Row label="Academic year" value={r.yearName} />
         <Row label="Towards" value={`${r.invoiceTitle} (${r.invoiceNumber})`} />
         <Row label="Date" value={formatDate(r.paidOn)} />
         <Row label="Mode" value={`${METHOD_LABEL[r.method]}${r.reference ? ` · ${r.reference}` : ''}`} />
-        <Row label="Received by" value={r.receivedBy ?? '—'} />
+        <Row label="Received by" value={r.method === 'online' ? 'Online payment gateway' : (r.receivedBy ?? '—')} />
       </dl>
       <div className="mx-5 mb-4 rounded-xl bg-brand-soft/60 p-4">
         <p className="text-[11.5px] font-semibold uppercase tracking-wide text-brand">Amount received</p>

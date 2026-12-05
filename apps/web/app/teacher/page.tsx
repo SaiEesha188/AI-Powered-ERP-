@@ -6,7 +6,7 @@ import { Section } from '@/components/app/page';
 import { ListCard } from '@/components/app/mobile-shell';
 import { buttonStyles } from '@/components/ui/button';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/card';
-import { cn, formatDate, relativeDay } from '@/lib/cn';
+import { cn, formatDate, relativeDayInline } from '@/lib/cn';
 import { useApi } from '@/lib/query';
 
 interface TeacherDashboard {
@@ -94,7 +94,7 @@ export default function TeacherToday() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14.5px] font-medium">{h.title}</span>
                     <span className="block text-[12.5px] text-text-3">
-                      {h.subjectName} · due {relativeDay(h.dueDate).toLowerCase()}
+                      {h.subjectName} · due {relativeDayInline(h.dueDate)}
                     </span>
                   </span>
                   <ChevronRight className="size-5 text-text-3" />

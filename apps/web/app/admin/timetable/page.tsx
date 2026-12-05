@@ -336,7 +336,7 @@ function Cover() {
                     <Avatar name={a.name} size={28} /> {a.name}
                   </span>
                 }
-                description={a.periods.length ? `${a.periods.filter((p) => p.substitution).length} of ${a.periods.length} periods covered` : 'No periods today'}
+                description={a.periods.length ? `${a.periods.filter((p) => p.substitution).length} of ${a.periods.length} period${a.periods.length === 1 ? '' : 's'} covered` : 'No periods today'}
                 action={<Badge tone={a.status === 'leave' ? 'info' : a.status === 'half_day' ? 'warning' : 'danger'}>{a.status === 'half_day' ? 'Half day' : a.status === 'leave' ? 'On leave' : 'Absent'}</Badge>}
               />
               {a.periods.length > 0 && (

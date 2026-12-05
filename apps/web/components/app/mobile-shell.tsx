@@ -26,7 +26,7 @@ export function MobileShell({ header, tabs, children, root }: { header: ReactNod
       <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-border bg-surface/95 backdrop-blur-md safe-bottom sm:absolute sm:rounded-b-[28px]" aria-label="Main">
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map((t) => {
-            const active = t.href === root ? path === root : path.startsWith(t.href);
+            const active = t.href === root ? path === root : path === t.href || path.startsWith(`${t.href}/`);
             return (
               <li key={t.href}>
                 <Link href={t.href} className={cn('relative flex flex-col items-center gap-1 pb-1 pt-2.5 text-[11px] font-medium', active ? 'text-brand' : 'text-text-3')} aria-current={active ? 'page' : undefined}>
