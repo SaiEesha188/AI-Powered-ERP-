@@ -48,6 +48,7 @@ export default function OverviewPage() {
   const checklist = useApi<OfficeChecklist>('/dashboards/office-checklist', { refetchInterval: 60_000 });
   const daily = useApi<AttendanceSummary>(principal.data ? `/attendance/reports/daily?date=${principal.data.date}` : null);
   const p = principal.data;
+  const overview = can('attendance.view');
   const a = p?.attendance;
 
   const chart = (daily.data?.sections ?? [])
@@ -58,10 +59,11 @@ export default function OverviewPage() {
     <>
       <PageHeader
         title={`${greeting()}, ${me.user.name.split(' ')[0]}`}
-        description={p ? `${formatDate(p.date, { weekday: 'long', day: 'numeric', month: 'long' })} · here is how your school is doing today` : 'Loading today’s picture…'}
+        description={p ? `${formatDate(p.date, { weekday: 'long', day: 'numeric', month: 'long' })} · here is how your school is doing today` : overview ? 'Loading today’s picture…' : formatDate(new Date().toISOString().slice(0, 10), { weekday: 'long', day: 'numeric', month: 'long' })}
       />
 
       <SetupGuide />
+      {overview && (
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {a ? (
           <>
@@ -80,6 +82,7 @@ export default function OverviewPage() {
           Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[124px] rounded-[var(--radius-card)]" />)
         )}
       </div>
+      )}
 
       {checklist.data && (
         <Card className="mt-6">
@@ -100,6 +103,8 @@ export default function OverviewPage() {
         </Card>
       )}
 
+      {overview && (
+      <>
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader
@@ -266,6 +271,8 @@ export default function OverviewPage() {
           </CardBody>
         </Card>
       </div>
+      </>
+      )}
 
       {institute.data && (
         <>

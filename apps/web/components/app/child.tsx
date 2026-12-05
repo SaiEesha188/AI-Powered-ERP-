@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, EmptyState, Skeleton } from '@/components/ui/card';
@@ -21,6 +22,8 @@ export function useChild() {
 /** USR-05: all siblings under one login; the chosen child is remembered on this phone. */
 export function ChildProvider({ children: content }: { children: ReactNode }) {
   const list = useApi<Child[]>('/family/children');
+  const router = useRouter();
+  const pathname = usePathname();
   // undefined until this phone's saved choice (or the link's ?child=) has been read, so pages never
   // fetch the first child's data for a link that is about a sibling.
   const [selected, setSelected] = useState<string | null | undefined>(undefined);
@@ -62,6 +65,11 @@ export function ChildProvider({ children: content }: { children: ReactNode }) {
     } catch {
       // ignore
     }
+    // A report card or receipt belongs to one child: switching child goes back to that section's
+    // list. Elsewhere, drop a ?child= from the address so a reload keeps the new choice.
+    const parts = pathname.split('/').filter(Boolean);
+    if (parts.some((p) => /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(p))) router.replace(`/${parts.slice(0, 2).join('/')}`);
+    else if (window.location.search.includes('child=')) router.replace(pathname);
   };
   return <ChildContext.Provider value={{ child, children: kids, select }}>{content}</ChildContext.Provider>;
 }

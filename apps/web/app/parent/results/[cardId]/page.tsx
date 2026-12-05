@@ -2,7 +2,7 @@
 
 import { ArrowLeft, FileDown, Share2 } from 'lucide-react';
 import Link from 'next/link';
-import { use } from 'react';
+import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { useChild } from '@/components/app/child';
 import { useApp } from '@/components/app/context';
@@ -16,8 +16,11 @@ import type { ReportCardDetail } from '@/lib/types';
 export default function ParentReportCard({ params }: { params: Promise<{ cardId: string }> }) {
   const { cardId } = use(params);
   const { child } = useChild();
+  // The child this document belongs to, fixed when the page opens: switching child goes back to the
+  // list rather than asking for this document under a sibling.
+  const [owner] = useState(child.id);
   const { institute } = useApp();
-  const card = useApi<ReportCardDetail>(`/family/children/${child.id}/report-cards/${cardId}`);
+  const card = useApi<ReportCardDetail>(`/family/children/${owner}/report-cards/${cardId}`);
 
   async function share() {
     const text = card.data ? `${card.data.studentName} · ${card.data.examName}: ${card.data.data.percent ?? '—'}% (Grade ${card.data.data.grade ?? '—'})` : '';
@@ -39,7 +42,7 @@ export default function ParentReportCard({ params }: { params: Promise<{ cardId:
           <ArrowLeft className="size-4" /> Results
         </Link>
         <span className="flex gap-1">
-          <Button variant="ghost" size="sm" onClick={() => download(`/family/children/${child.id}/report-cards/${cardId}/pdf`, `report-card-${card.data?.examName ?? 'exam'}.pdf`).catch((e) => toast.error(e.message))}>
+          <Button variant="ghost" size="sm" onClick={() => download(`/family/children/${owner}/report-cards/${cardId}/pdf`, `report-card-${card.data?.examName ?? 'exam'}.pdf`).catch((e) => toast.error(e.message))}>
             <FileDown className="size-4" /> PDF
           </Button>
           <Button variant="ghost" size="sm" onClick={share}>

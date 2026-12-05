@@ -29,7 +29,7 @@ export default function StudentProfilePage({ params }: { params: Promise<{ id: s
   const student = useApi<StudentDetail>(`/students/${id}`);
   const current = student.data?.enrollments.find((e) => e.isCurrentYear);
   const month = todayLocal().slice(0, 7);
-  const register = useApi<Register>(current ? `/attendance/reports/register/${current.sectionId}?month=${month}` : null);
+  const register = useApi<Register>(current && can('attendance.view') ? `/attendance/reports/register/${current.sectionId}?month=${month}` : null);
   const mine = register.data?.students.find((s) => s.studentId === id);
   const [dialog, setDialog] = useState<'edit' | 'enroll' | 'guardian' | null>(null);
   const guardianUpdate = useMutate(({ guardianId, ...body }: { guardianId: string; isPrimary?: true; whatsappOptIn?: boolean }) => api(`/students/${id}/guardians/${guardianId}`, { method: 'PATCH', body }), {
@@ -94,6 +94,7 @@ export default function StudentProfilePage({ params }: { params: Promise<{ id: s
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {can('attendance.view') && (
           <Card>
             <CardHeader title="This month’s attendance" description={formatDate(`${month}-01`, { month: 'long', year: 'numeric' })} action={<span className="text-2xl font-semibold tabular-nums">{percent(mine?.percent)}</span>} />
             <CardBody>
@@ -128,6 +129,7 @@ export default function StudentProfilePage({ params }: { params: Promise<{ id: s
               )}
             </CardBody>
           </Card>
+          )}
 
           <Card>
             <CardHeader title="Enrollment history" />
