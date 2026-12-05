@@ -101,6 +101,21 @@ run against a scripted stand-in, never the real API.
 | `db:seed` | Demo school: admin, principal, class teacher, three students and two parents |
 | `build`, `typecheck`, `test`, `dev` | As named |
 
+### Browser tests
+
+With the API and the web app running, two scripts in `apps/web` drive the real UI in Edge
+(`playwright-core`) and report page errors, console errors and failed API calls:
+
+- `node scripts/crawl.mjs [phone ...]` signs in as each demo user, opens every page reachable from
+  the menus (one per route pattern) and clicks every tab. Add `<phone>:<admin|teacher|parent>` to
+  crawl as any other user.
+- `node scripts/e2e-flows.mjs fresh` runs the user journeys on a brand-new institute: onboarding,
+  academic year, classes, staff, admissions, attendance, homework, circulars and holidays, fees
+  (counter and online), exams through to published report cards, timetable with leave and cover,
+  PTM booking, the gate register and year-end promotion. Without `fresh` it reuses the last
+  institute; name steps (`node scripts/e2e-flows.mjs fees exams`) to run only those. Screenshots
+  go to `apps/web/screenshots/e2e`.
+
 ## Deploying
 
 The API is a single Node process; the web app is a Next.js server. One small VM (2 vCPU, 4 GB) runs
@@ -187,10 +202,9 @@ the names in `packages/shared/src/notifications.ts`.
 | 17 PDFs and online fee payment | report cards, receipts; Razorpay or a console stand-in | `/report-cards/:id/pdf`, `/fees/receipts/:id/pdf` and the family equivalents |
 | 18 Academic years and year-end promotion | CAL-01, ACA-05 | `/academic-years`, `/academic-years/:id/promotion-plan`, `/academic-years/:id/promote` |
 
+Also built: Web Push in the installed apps, period-wise attendance from the teacher's day view,
+and report cards and receipts as PDF.
+
 ### Not built yet
 
-- Native app-store packaging of the teacher and parent apps (they run as installable web apps today).
-- Push notifications (needs the mobile app).
-- Native app-store packaging (the apps are installable web apps with push today).
-- Period-wise attendance: teachers take a register per timetable period from their day view; the daily register (period 0) still drives alerts and reports.
-- Report cards as PDF (they are web pages shared by link today).
+- Native app-store packaging of the teacher and parent apps (they run as installable web apps with push today).
