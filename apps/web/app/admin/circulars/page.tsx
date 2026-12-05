@@ -3,6 +3,7 @@
 import { CheckCheck, Clock3, FilePenLine, Megaphone, PenSquare, Send, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { AttachmentPicker } from '@/components/app/attachments';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
@@ -133,7 +134,8 @@ function ComposeSheet({ onClose, onSent }: { onClose: () => void; onSent: (statu
   });
   const needsApproval = institute.settings.circularApprovalRequired && !can('comms.approve');
 
-  function submit(publish: boolean) {
+  async function submit(publish: boolean) {
+    if (publish && !needsApproval && !(await confirmAction({ title: `Send “${form.title}” now?`, description: 'Everyone you chose gets it on WhatsApp and in the app straight away. A sent circular cannot be recalled.', confirmLabel: 'Send now', danger: false }))) return;
     const audiences = kind === 'class' || kind === 'section' ? refs.map((refId) => ({ type: kind, refId })) : [{ type: kind }];
     send.mutate({ ...form, audiences, fileIds: files.map((f) => f.id), publish });
   }
@@ -164,7 +166,7 @@ function ComposeSheet({ onClose, onSent }: { onClose: () => void; onSent: (statu
         </>
       }
     >
-      <form id="circular-form" onSubmit={(e: FormEvent) => (e.preventDefault(), submit(true))} className="space-y-5">
+      <form id="circular-form" onSubmit={(e: FormEvent) => (e.preventDefault(), void submit(true))} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
           <Field label="Title">{(id) => <Input id={id} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required minLength={3} autoFocus />}</Field>
           <Field label="Kind">

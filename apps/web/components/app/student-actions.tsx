@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { SectionSelect } from '@/components/app/pickers';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form';
@@ -26,8 +27,9 @@ export function EditStudentSheet({ student, onClose }: { student: StudentDetail;
   const save = useMutate((body: object) => api(`/students/${student.id}`, { method: 'PATCH', body }), { invalidate, success: 'Saved', onSuccess: onClose });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (form.status !== 'active' && student.status === 'active' && !(await confirmAction({ title: `Mark ${student.name} as ${form.status === 'left' ? 'left' : 'alumni'}?`, description: 'They drop out of class lists, attendance, homework and fee runs, and their family no longer sees them in the parent app. You can set them back to active later.', confirmLabel: form.status === 'left' ? 'Mark as left' : 'Mark as alumni' }))) return;
     save.mutate({
       name: form.name,
       admissionNo: form.admissionNo,

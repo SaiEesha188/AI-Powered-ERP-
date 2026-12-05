@@ -278,7 +278,6 @@ const steps = {
   async notices() {
     const page = await open();
     await login(page, `+91${state.admin}`, 'admin');
-    await go(page, '/admin/circulars');
     let d;
     if (!(await page.getByText('Annual day consent').count())) {
     await page.getByRole('button', { name: 'New circular' }).click();
@@ -287,6 +286,8 @@ const steps = {
     await d.getByLabel('Message').fill('Annual day is on 20 December. Please confirm your child can take part.');
     await d.getByRole('checkbox', { name: /I agree/ }).check();
     await d.getByRole('button', { name: /Publish|Send for approval/ }).click();
+    const sendNow = page.getByRole('button', { name: 'Send now' });
+    if (await sendNow.waitFor({ timeout: 3000 }).then(() => true, () => false)) await sendNow.click();
     await d.waitFor({ state: 'detached' });
     }
     await page.getByText('Annual day consent').first().waitFor();
@@ -636,6 +637,8 @@ const steps = {
       await d.getByPlaceholder('Search a student to add').fill('Bala');
       await d.getByRole('button', { name: /Bala Rao/ }).first().click();
       await d.getByRole('button', { name: 'Promote 1, hold back 1' }).click();
+      await page.getByText(/^Promote 1 student into /).waitFor();
+      await page.getByRole('button', { name: 'Promote', exact: true }).click();
       await d.getByText('Repeating').waitFor();
       await shot(page, 'promotion-done');
     }
@@ -681,6 +684,30 @@ const steps = {
         await d.getByRole('button', { name: 'Cancel' }).click();
       }
     }
+
+    // Marking a student as left asks first; backing out keeps the edit sheet open and the student active.
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('Status').selectOption('left');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByText('Mark Anya Rao as left?').waitFor();
+    await shot(page, 'confirm-student-left');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+    await page.getByText('Mark Anya Rao as left?').waitFor({ state: 'detached' });
+    await page.getByLabel('Status').waitFor();
+
+    // Sending a circular asks first, on top of the compose dialog; backing out keeps the draft open.
+    await go(page, '/admin/circulars');
+    await page.getByRole('button', { name: 'New circular' }).click();
+    d = dialog(page);
+    await d.getByLabel('Title').fill('Sports day kit');
+    await d.getByLabel('Message').fill('Please send white shoes on Friday.');
+    await d.getByRole('button', { name: 'Publish' }).click();
+    await page.getByText('Send “Sports day kit” now?').waitFor();
+    await shot(page, 'confirm-send-circular');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+    await page.getByText('Send “Sports day kit” now?').waitFor({ state: 'detached' });
+    await d.getByLabel('Title').waitFor();
     await page.context().close();
   },
 

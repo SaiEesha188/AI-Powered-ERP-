@@ -205,7 +205,7 @@ function ExamDetailPage({ id }: { id: string }) {
                             <LockOpen className="size-4" /> Reopen for corrections
                           </Button>
                         ) : (
-                          <Button variant="outline" size="sm" onClick={() => lock.mutate(s.id)} disabled={done < 100}>
+                          <Button variant="outline" size="sm" onClick={async () => (await confirmAction({ title: `Lock marks for ${s.className} · ${s.name}?`, description: 'Subject teachers can no longer change these marks. You can reopen the section for corrections until results are published.', confirmLabel: 'Lock marks', danger: false })) && lock.mutate(s.id)} disabled={done < 100}>
                             <Lock className="size-4" /> Lock on class teacher’s behalf
                           </Button>
                         )}

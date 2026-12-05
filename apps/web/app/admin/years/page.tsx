@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, CalendarRange, Check, GraduationCap, Plus, Search, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { Button } from '@/components/ui/button';
@@ -213,7 +214,7 @@ function PromoteSheet({ year, onClose }: { year: AcademicYear; onClose: () => vo
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={() => promote.mutate({ detainedStudentIds: detained.map((d) => d.id) })} loading={promote.isPending} disabled={!plan.data || total === 0}>
+            <Button onClick={async () => (await confirmAction({ title: `Promote ${total - detained.length} ${term.student.toLowerCase()}${total - detained.length === 1 ? '' : 's'} into ${year.name}?`, description: `${detained.length ? `${detained.length} will repeat their ${term.class.toLowerCase()}. ` : ''}Everyone moves into next year’s ${term.section.toLowerCase()}s in one go. This cannot be undone; individual ${term.student.toLowerCase()}s can still be moved afterwards from their page.`, confirmLabel: 'Promote', danger: false })) && promote.mutate({ detainedStudentIds: detained.map((d) => d.id) })} loading={promote.isPending} disabled={!plan.data || total === 0}>
               <ArrowUpRight className="size-4" /> Promote {total - detained.length}, hold back {detained.length}
             </Button>
           </>

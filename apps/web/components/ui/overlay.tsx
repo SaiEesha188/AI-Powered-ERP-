@@ -18,6 +18,7 @@ export function Dialog({
   children,
   footer,
   className,
+  onTop,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,14 +27,17 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** Above any open sheet or dialog: for confirmations raised from inside one. */
+  onTop?: boolean;
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className={overlay} />
+        <DialogPrimitive.Overlay className={cn(overlay, onTop && 'z-[60]')} />
         <DialogPrimitive.Content
           className={cn(
             'fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-border bg-surface shadow-pop animate-in focus:outline-none',
+            onTop && 'z-[70]',
             className,
           )}
         >

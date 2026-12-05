@@ -3,6 +3,7 @@
 import { ArrowLeft, Check, CheckCheck, Eye, Send, X } from 'lucide-react';
 import Link from 'next/link';
 import { use, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { AttachmentList } from '@/components/app/attachments';
 import { useApp } from '@/components/app/context';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,7 @@ export default function CircularDetailPage({ params }: { params: Promise<{ id: s
               </div>
             )}
             {c.status === 'draft' && (c.createdBy === me.user.id || can('comms.approve')) && (
-              <Button className="mt-6" onClick={() => publish.mutate(undefined)} loading={publish.isPending}>
+              <Button className="mt-6" onClick={async () => (await confirmAction({ title: `Send “${c.title}” now?`, description: 'Everyone it is addressed to gets it on WhatsApp and in the app straight away. A sent circular cannot be recalled.', confirmLabel: 'Send now', danger: false })) && publish.mutate(undefined)} loading={publish.isPending}>
                 <Send className="size-4" /> Publish now
               </Button>
             )}
@@ -62,7 +63,7 @@ export default function CircularDetailPage({ params }: { params: Promise<{ id: s
                 <Button variant="outline" onClick={() => decide.mutate('reject')}>
                   <X className="size-4" /> Send back
                 </Button>
-                <Button onClick={() => decide.mutate('approve')} loading={decide.isPending}>
+                <Button onClick={async () => (await confirmAction({ title: `Approve and send “${c.title}”?`, description: 'Everyone it is addressed to gets it on WhatsApp and in the app straight away. A sent circular cannot be recalled.', confirmLabel: 'Approve and send', danger: false })) && decide.mutate('approve')} loading={decide.isPending}>
                   <Check className="size-4" /> Approve and send
                 </Button>
               </div>

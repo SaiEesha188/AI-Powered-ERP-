@@ -50,6 +50,7 @@ export function ConfirmHost() {
   );
   return (
     <Dialog
+      onTop
       open={!!p}
       onOpenChange={(open) => !open && settle(false)}
       title={p?.title ?? ''}

@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
+import { confirmAction } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form';
 import { Sheet } from '@/components/ui/overlay';
@@ -13,8 +14,9 @@ export function EditStaffSheet({ staff, onClose }: { staff: StaffRow; onClose: (
   const save = useMutate((body: object) => api(`/staff/${staff.id}`, { method: 'PATCH', body }), { invalidate: ['/staff', '/sections'], success: 'Saved', onSuccess: onClose });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (form.status === 'left' && staff.status !== 'left' && !(await confirmAction({ title: `Mark ${staff.name} as left the institute?`, description: 'They can no longer be given classes, cover or PTM slots, and stop getting staff messages. You can set them back to active later.', confirmLabel: 'Mark as left' }))) return;
     save.mutate({ designation: form.designation, employeeCode: form.employeeCode || null, joiningDate: form.joiningDate || null, status: form.status });
   }
 

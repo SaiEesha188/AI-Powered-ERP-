@@ -72,7 +72,7 @@ export default function CalendarPage() {
                   <span className="font-semibold">{e.title}</span> · {formatDate(e.startDate)}
                   {e.endDate !== e.startDate ? ` – ${formatDate(e.endDate)}` : ''}
                 </span>
-                <Button size="sm" variant="outline" onClick={() => decide.mutate({ id: e.id, decision: 'reject' })}>
+                <Button size="sm" variant="outline" onClick={async () => (await confirmAction({ title: `Reject “${e.title}”?`, description: 'It is not added to the calendar and families are not told. To hold it later, create the event again.', confirmLabel: 'Reject' })) && decide.mutate({ id: e.id, decision: 'reject' })}>
                   <X className="size-4" /> Reject
                 </Button>
                 <Button size="sm" onClick={() => decide.mutate({ id: e.id, decision: 'approve' })}>
