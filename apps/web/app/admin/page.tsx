@@ -2,16 +2,20 @@
 
 import { AlertTriangle, BellRing, CalendarDays, CheckCircle2, ClipboardCheck, Clock3, GraduationCap, MessageCircle, Smartphone, UserCheck } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
 import { SetupGuide } from '@/components/app/setup-guide';
 import { AttendanceTrend } from '@/components/app/trend-chart';
 import { EVENT_TYPE } from '@/components/app/status';
-import { buttonStyles } from '@/components/ui/button';
+import { Button, buttonStyles } from '@/components/ui/button';
+import { confirmAction } from '@/components/ui/confirm';
 import { Avatar, Badge, Card, CardBody, CardHeader, EmptyState, Progress, Skeleton, StatCard } from '@/components/ui/card';
 import { cn, formatDate, percent, relativeDay } from '@/lib/cn';
-import { useApi } from '@/lib/query';
+import { api } from '@/lib/api';
+import { useApi, useMutate } from '@/lib/query';
 import type { CalendarEvent, OfficeChecklist } from '@/lib/types';
 
 interface PrincipalDashboard {
@@ -139,7 +143,11 @@ export default function OverviewPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Not marked yet" description={a ? `${a.notMarked.length} of ${a.sections} ${term.section.toLowerCase()}s` : undefined} />
+          <CardHeader
+            title="Not marked yet"
+            description={a ? `${a.notMarked.length} of ${a.sections} ${term.section.toLowerCase()}s` : undefined}
+            action={a && a.notMarked.length > 0 && can('staff_attendance.view') ? <RemindTeachers count={a.notMarked.length} /> : undefined}
+          />
           <CardBody className="pt-3">
             {!a ? (
               <Skeleton className="h-40" />
@@ -312,5 +320,35 @@ function AdoptionCard({ label, stat, icon, target }: { label: string; stat: { to
         </span>
       }
     />
+  );
+}
+
+/** Nudges the class teachers of unmarked sections on WhatsApp, with a link to the register. */
+function RemindTeachers({ count }: { count: number }) {
+  const { term } = useApp();
+  const router = useRouter();
+  const remind = useMutate(() => api<{ reminded: number; withoutClassTeacher: string[] }>('/attendance/reminders', { method: 'POST' }), {
+    onSuccess: (r) => {
+      const sent = r.reminded ? `Reminded ${r.reminded} class teacher${r.reminded === 1 ? '' : 's'}` : 'No class teachers to remind';
+      const missing = r.withoutClassTeacher;
+      if (!missing.length) return void toast.success(sent);
+      const which = missing.length <= 3 ? missing.join(', ') : `${missing.length} ${term.section.toLowerCase()}s`;
+      toast.warning(`${sent}. No class teacher yet for ${which}.`, {
+        duration: 10_000,
+        action: { label: 'Assign', onClick: () => router.push('/admin/classes') },
+      });
+    },
+  });
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      loading={remind.isPending}
+      onClick={async () =>
+        (await confirmAction({ title: `Remind the class teachers of ${count} ${term.section.toLowerCase()}${count === 1 ? '' : 's'}?`, description: 'Each gets one WhatsApp message with a link straight to their register.', confirmLabel: 'Send reminders', danger: false })) && remind.mutate(undefined)
+      }
+    >
+      <BellRing className="size-4" /> Remind
+    </Button>
   );
 }

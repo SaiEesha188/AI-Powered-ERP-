@@ -17,15 +17,29 @@ export function SetupGuide() {
   const staff = useApi<{ id: string; roles: string[] }[]>(manage ? '/staff' : null);
   const sections = useApi<{ id: string; classTeacherId: string | null; assignments: unknown[] }[]>(manage && hasYear ? '/sections' : null);
   const students = useApi<unknown[]>(manage ? '/students?limit=1' : null);
-  if (!manage || !years.data || !classes.data || !staff.data || !students.data) return null;
+  const fees = useApi<unknown[]>(manage && hasYear && can('fees.manage') ? '/fees/structures' : null);
+  const slots = useApi<unknown[]>(manage ? '/timetable/slots' : null);
+  if (!manage || !years.data || !classes.data || !staff.data || !students.data || !slots.data || (hasYear && can('fees.manage') && !fees.data)) return null;
 
   const teachers = staff.data.filter((s) => s.roles.some((r) => r === 'teacher' || r === 'class_teacher')).length;
   const steps = [
-    { label: 'Set the current academic year', done: hasYear, href: '/admin/years' },
-    { label: `Add ${term.class.toLowerCase()}es and subjects`, done: classes.data.length > 0 && classes.data.some((c) => c.subjects.length > 0), href: '/admin/classes' },
-    { label: `Add ${term.teacher.toLowerCase()}s and office staff`, done: teachers > 0, href: '/admin/staff' },
-    { label: `Create ${term.section.toLowerCase()}s and assign ${term.teacher.toLowerCase()}s`, done: Boolean(sections.data?.length && sections.data.some((s) => s.assignments.length > 0)), href: '/admin/classes' },
-    { label: `Admit ${term.student.toLowerCase()}s with their parents`, done: students.data.length > 0, href: '/admin/students' },
+    { label: 'Set the current academic year', hint: 'April to March is filled in for you.', done: hasYear, href: '/admin/years' },
+    {
+      label: `Add ${term.class.toLowerCase()}es, ${term.section.toLowerCase()}s and subjects`,
+      hint: 'Quick setup creates them all in one step.',
+      done: classes.data.length > 0 && classes.data.some((c) => c.subjects.length > 0) && Boolean(sections.data?.length),
+      href: classes.data.length ? '/admin/classes' : '/admin/classes?quick=1',
+    },
+    { label: `Add ${term.teacher.toLowerCase()}s and office staff`, hint: 'Each gets a login on their mobile number.', done: teachers > 0, href: '/admin/staff' },
+    {
+      label: `Assign class teachers and subject ${term.teacher.toLowerCase()}s`,
+      hint: `On each ${term.section.toLowerCase()}: who is the class teacher and who teaches what.`,
+      done: Boolean(sections.data?.length && sections.data.some((s) => s.assignments.length > 0)),
+      href: '/admin/classes',
+    },
+    { label: `Admit ${term.student.toLowerCase()}s with their parents`, hint: 'Import from Excel, or one at a time. Parents get the app.', done: students.data.length > 0, href: '/admin/students' },
+    { label: 'Set the bell schedule and timetables', hint: 'Periods and breaks, then each section’s week.', done: slots.data.length > 0, href: '/admin/timetable?tab=slots' },
+    ...(can('fees.manage') ? [{ label: 'Set up fees', hint: `One structure per ${term.class.toLowerCase()}, then raise invoices.`, done: Boolean(fees.data?.length), href: '/admin/fees?tab=structures' }] : []),
   ];
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;
@@ -50,7 +64,10 @@ export function SetupGuide() {
             <li key={s.label}>
               <Link href={s.href} className="flex items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-surface-2">
                 {s.done ? <CheckCircle2 className="size-5 shrink-0 text-success" /> : <Circle className={cn('size-5 shrink-0', next ? 'text-brand' : 'text-text-3')} />}
-                <span className={cn('flex-1', s.done ? 'text-text-3 line-through' : next ? 'font-semibold text-text' : 'text-text-2')}>{s.label}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn('block', s.done ? 'text-text-3 line-through' : next ? 'font-semibold text-text' : 'text-text-2')}>{s.label}</span>
+                  {!s.done && <span className="block text-[12.5px] text-text-3">{s.hint}</span>}
+                </span>
                 {!s.done && <ChevronRight className="size-4 text-text-3" />}
               </Link>
             </li>

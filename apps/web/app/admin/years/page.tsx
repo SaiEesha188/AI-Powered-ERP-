@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, CalendarRange, Check, GraduationCap, Plus, Search, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
@@ -199,6 +200,12 @@ function PromoteSheet({ year, onClose }: { year: AcademicYear; onClose: () => vo
   const [done, setDone] = useState<{ promoted: number; detained: number; graduated: number; skipped: number; sectionsCreated: number } | null>(null);
   const promote = useMutate((body: object) => api<NonNullable<typeof done>>(`/academic-years/${year.id}/promote`, { method: 'POST', body }), { invalidate: ['/students', '/sections', '/academic-years'], onSuccess: (r) => setDone(r) });
   const total = plan.data?.sections.reduce((n, s) => n + s.students, 0) ?? 0;
+  const router = useRouter();
+  const makeCurrent = useMutate((id: string) => api(`/academic-years/${id}/make-current`, { method: 'POST' }), {
+    invalidate: ['/'],
+    success: `${year.name} is now the current year`,
+    onSuccess: () => router.push('/admin/classes'),
+  });
   return (
     <Sheet
       open
@@ -208,13 +215,28 @@ function PromoteSheet({ year, onClose }: { year: AcademicYear; onClose: () => vo
       width="max-w-2xl"
       footer={
         done ? (
-          <Button onClick={onClose}>Done</Button>
+          <>
+            <Button variant={year.isCurrent ? 'primary' : 'ghost'} onClick={onClose}>
+              {year.isCurrent ? 'Done' : 'Later'}
+            </Button>
+            {!year.isCurrent && (
+              <Button
+                onClick={async () =>
+                  (await confirmAction({ title: `Make ${year.name} the current year?`, description: 'Registers, timetables, fees and dashboards switch to this year at once. This can be switched back from the other year’s card.', confirmLabel: 'Make current', danger: false })) &&
+                  makeCurrent.mutate(year.id)
+                }
+                loading={makeCurrent.isPending}
+              >
+                Make {year.name} current
+              </Button>
+            )}
+          </>
         ) : (
           <>
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={async () => (await confirmAction({ title: `Promote ${total - detained.length} ${term.student.toLowerCase()}${total - detained.length === 1 ? '' : 's'} into ${year.name}?`, description: `${detained.length ? `${detained.length} will repeat their ${term.class.toLowerCase()}. ` : ''}Everyone moves into next year’s ${term.section.toLowerCase()}s in one go. This cannot be undone; individual ${term.student.toLowerCase()}s can still be moved afterwards from their page.`, confirmLabel: 'Promote', danger: false })) && promote.mutate({ detainedStudentIds: detained.map((d) => d.id) })} loading={promote.isPending} disabled={!plan.data || total === 0}>
+            <Button onClick={async () => (await confirmAction({ title: `Promote ${total - detained.length} ${term.student.toLowerCase()}${total - detained.length === 1 ? '' : 's'} into ${year.name}?`, description: `${detained.length ? `${detained.length} will repeat their ${term.class.toLowerCase()}. ` : ''}Everyone moves into next year’s ${term.section.toLowerCase()}s in one go, and this year’s registers, marks and fee runs stop listing them, so do this once the year’s teaching is over. This cannot be undone; individual ${term.student.toLowerCase()}s can still be moved afterwards from their page.`, confirmLabel: 'Promote', danger: false })) && promote.mutate({ detainedStudentIds: detained.map((d) => d.id) })} loading={promote.isPending} disabled={!plan.data || total === 0}>
               <ArrowUpRight className="size-4" /> Promote {total - detained.length}, hold back {detained.length}
             </Button>
           </>
@@ -237,7 +259,7 @@ function PromoteSheet({ year, onClose }: { year: AcademicYear; onClose: () => vo
             ))}
           </div>
           <p className="text-sm text-text-2">
-            {done.skipped ? `${done.skipped} already had a place in ${year.name} and were left alone. ` : ''}Now assign class teachers and subjects to the new sections, then make {year.name} the current year.
+            {done.skipped ? `${done.skipped} already had a place in ${year.name} and were left alone. ` : ''}{year.isCurrent ? `Next, assign class teachers and subject teachers to the new ${term.section.toLowerCase()}s on ${term.class}es & subjects.` : `Next, make ${year.name} the current year; you’ll then go straight to ${term.class}es & subjects to assign class teachers and subject teachers to its ${term.section.toLowerCase()}s.`}
           </p>
         </div>
       ) : !plan.data ? (

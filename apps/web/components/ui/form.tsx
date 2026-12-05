@@ -16,9 +16,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 Textarea.displayName = 'Textarea';
 
 /** Native select: fully accessible and the best picker on phones. */
+// Width classes (w-44, max-w-40…) size the wrapper, so the arrow stays inside the box.
+const WIDTH = /(?:^|\s)((?:[a-z]+:)?(?:min-w-|max-w-|w-)\S+)/g;
+
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, children, ...props }, ref) => (
-  <div className="relative">
-    <select ref={ref} className={cn(control, 'h-10 appearance-none pr-9', className)} {...props}>
+  <div className={cn('relative', [...(className ?? '').matchAll(WIDTH)].map((m) => m[1]).join(' '))}>
+    <select ref={ref} className={cn(control, 'h-10 appearance-none pr-9', className?.replace(WIDTH, ' '))} {...props}>
       {children}
     </select>
     <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-text-3" aria-hidden />

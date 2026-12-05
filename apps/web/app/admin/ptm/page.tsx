@@ -133,11 +133,11 @@ function EventDetail({ eventId }: { eventId: string }) {
 function SlotsSheet({ event, onClose }: { event: PtmEventDetail['event']; onClose: () => void }) {
   const staff = useApi<StaffRow[]>('/staff');
   const teachers = (staff.data ?? []).filter((s) => s.status === 'active' && s.roles.some((r) => r === 'teacher' || r === 'class_teacher'));
-  const [ids, setIds] = useState<string[]>([]);
+  // Every teacher starts selected, once, when the staff list arrives; unticking them all stays unticked.
+  const [ids, setIds] = useState<string[] | null>(null);
+  const chosen = ids ?? teachers.map((t) => t.id);
   const [form, setForm] = useState({ date: event.startDate, from: '09:00', to: '12:00', minutes: '10', capacity: '1' });
-  useEffect(() => {
-    if (!ids.length && teachers.length) setIds(teachers.map((t) => t.id));
-  }, [teachers, ids.length]);
+
   const create = useMutate((body: object) => api<{ created: number }>(`/ptm/events/${event.id}/slots`, { method: 'POST', body }), { invalidate: ['/ptm'], success: (r) => `${r.created} slot${r.created === 1 ? '' : 's'} opened`, onSuccess: onClose });
   return (
     <Sheet
@@ -150,7 +150,7 @@ function SlotsSheet({ event, onClose }: { event: PtmEventDetail['event']; onClos
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={() => create.mutate({ staffIds: ids, date: form.date, from: form.from, to: form.to, minutes: Number(form.minutes), capacity: Number(form.capacity) })} loading={create.isPending} disabled={!ids.length || form.to <= form.from}>
+          <Button onClick={() => create.mutate({ staffIds: chosen, date: form.date, from: form.from, to: form.to, minutes: Number(form.minutes), capacity: Number(form.capacity) })} loading={create.isPending} disabled={!chosen.length || form.to <= form.from}>
             Open slots
           </Button>
         </>
@@ -167,13 +167,13 @@ function SlotsSheet({ event, onClose }: { event: PtmEventDetail['event']; onClos
         <fieldset>
           <legend className="mb-2 flex items-center justify-between text-[13px] font-medium text-text-2">
             Teachers
-            <button type="button" className="text-[12.5px] font-medium text-brand" onClick={() => setIds(ids.length === teachers.length ? [] : teachers.map((t) => t.id))}>
-              {ids.length === teachers.length ? 'None' : 'All'}
+            <button type="button" className="text-[12.5px] font-medium text-brand" onClick={() => setIds(chosen.length === teachers.length ? [] : teachers.map((t) => t.id))}>
+              {chosen.length === teachers.length ? 'None' : 'All'}
             </button>
           </legend>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {teachers.map((t) => (
-              <Checkbox key={t.id} label={t.name} description={t.designation} checked={ids.includes(t.id)} onChange={(e) => setIds((l) => (e.target.checked ? [...l, t.id] : l.filter((x) => x !== t.id)))} />
+              <Checkbox key={t.id} label={t.name} description={t.designation} checked={chosen.includes(t.id)} onChange={(e) => setIds(e.target.checked ? [...chosen, t.id] : chosen.filter((x) => x !== t.id))} />
             ))}
           </div>
         </fieldset>

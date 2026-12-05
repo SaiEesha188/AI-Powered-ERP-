@@ -1,10 +1,11 @@
 'use client';
 
-import { BookMarked, Layers, Pencil, Plus, UserRound, X } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { BookMarked, Layers, Pencil, Plus, Sparkles, UserRound, X } from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { confirmAction } from '@/components/ui/confirm';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
+import { QuickSetupDialog } from '@/components/app/quick-setup';
 import { useSections } from '@/components/app/pickers';
 import { Button } from '@/components/ui/button';
 import { Avatar, Badge, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/components/ui/card';
@@ -20,8 +21,12 @@ export default function ClassesPage() {
   const sections = useSections();
   const subjects = useApi<Subject[]>('/subjects');
   const manage = can('academics.manage');
-  const [dialog, setDialog] = useState<null | { kind: 'class' } | { kind: 'subject' } | { kind: 'section'; classId: string } | { kind: 'subjects'; cls: ClassRow } | { kind: 'assign'; section: SectionRow }>(null);
+  const [dialog, setDialog] = useState<null | { kind: 'quick' } | { kind: 'class' } | { kind: 'subject' } | { kind: 'section'; classId: string } | { kind: 'subjects'; cls: ClassRow } | { kind: 'assign'; section: SectionRow }>(null);
   const close = () => setDialog(null);
+  // The setup guide links here with ?quick=1 for a school that has no classes yet.
+  useEffect(() => {
+    if (manage && new URLSearchParams(window.location.search).get('quick') === '1') setDialog({ kind: 'quick' });
+  }, [manage]);
 
   return (
     <>
@@ -31,6 +36,9 @@ export default function ClassesPage() {
         actions={
           manage && (
             <>
+              <Button variant="outline" onClick={() => setDialog({ kind: 'quick' })}>
+                <Sparkles className="size-4" /> Quick setup
+              </Button>
               <Button variant="outline" onClick={() => setDialog({ kind: 'subject' })}>
                 <BookMarked className="size-4" /> New subject
               </Button>
@@ -49,7 +57,15 @@ export default function ClassesPage() {
         </div>
       ) : !classes.data?.length ? (
         <Card>
-          <EmptyState icon={Layers} title={`No ${term.class.toLowerCase()}es yet`} description={`Create ${term.class.toLowerCase()}es, then add ${term.section.toLowerCase()}s and subjects to each.`} />
+          <EmptyState icon={Layers} title={`No ${term.class.toLowerCase()}es yet`} description={`Set up all your ${term.class.toLowerCase()}es, ${term.section.toLowerCase()}s and subjects in one step, or add them one at a time.`}
+            action={
+              manage && (
+                <Button onClick={() => setDialog({ kind: 'quick' })}>
+                  <Sparkles className="size-4" /> Quick setup
+                </Button>
+              )
+            }
+          />
         </Card>
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
@@ -129,9 +145,15 @@ export default function ClassesPage() {
         </div>
       )}
 
+      {dialog?.kind === 'quick' && <QuickSetupDialog existing={classes.data ?? []} onClose={close} />}
       {dialog?.kind === 'class' && <NewClassDialog onClose={close} />}
       {dialog?.kind === 'subject' && <NewSubjectDialog onClose={close} />}
-      {dialog?.kind === 'section' && <NewSectionDialog classId={dialog.classId} onClose={close} />}
+      {dialog?.kind === 'section' && <NewSectionDialog
+          classId={dialog.classId}
+          onClose={close}
+          // Straight on to who teaches what, once the class has subjects to assign.
+          onCreated={(section) => setDialog((classes.data ?? []).find((c) => c.id === section.classId)?.subjects.length ? { kind: 'assign', section } : null)}
+        />}
       {dialog?.kind === 'subjects' && <ClassSubjectsDialog cls={dialog.cls} subjects={subjects.data ?? []} onClose={close} />}
       {dialog?.kind === 'assign' && <AssignDialog section={dialog.section} subjects={(classes.data ?? []).find((c) => c.id === dialog.section.classId)?.subjects ?? []} onClose={close} />}
     </>
@@ -195,12 +217,12 @@ function NewSubjectDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-function NewSectionDialog({ classId, onClose }: { classId: string; onClose: () => void }) {
+function NewSectionDialog({ classId, onClose, onCreated }: { classId: string; onClose: () => void; onCreated: (section: SectionRow) => void }) {
   const { term } = useApp();
   const staff = useApi<StaffRow[]>('/staff');
   const [name, setName] = useState('');
   const [teacher, setTeacher] = useState('');
-  const create = useMutate((body: object) => api('/sections', { method: 'POST', body }), { invalidate: ['/sections'], success: `${term.section} created`, onSuccess: onClose });
+  const create = useMutate((body: object) => api<SectionRow>('/sections', { method: 'POST', body }), { invalidate: ['/sections'], success: `${term.section} created`, onSuccess: onCreated });
   return (
     <Dialog
       open

@@ -477,16 +477,28 @@ function Structures() {
         </div>
       )}
       {can('fees.manage') && <FeeHeads />}
-      {editing && <StructureSheet structure={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <StructureSheet
+          structure={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          // A new structure is only useful once its students are invoiced: ask straight away.
+          onCreated={(s) => (setEditing(null), setAssigning(s))}
+        />
+      )}
       <Dialog
         open={!!assigning}
         onOpenChange={() => setAssigning(null)}
         title={`Assign “${assigning?.name}” to every student of ${assigning?.className}?`}
         description="Each student gets one invoice per instalment. Students already assigned are skipped, so this is safe to run again after new admissions."
         footer={
-          <Button onClick={() => assigning && assign.mutate(assigning.id)} loading={assign.isPending}>
-            Assign and raise invoices
-          </Button>
+          <>
+            <Button variant="ghost" onClick={() => setAssigning(null)}>
+              Later
+            </Button>
+            <Button onClick={() => assigning && assign.mutate(assigning.id)} loading={assign.isPending}>
+              Assign and raise invoices
+            </Button>
+          </>
         }
       >
         <p className="text-sm text-text-2">Concessions can be set per student afterwards from the invoice list.</p>
@@ -497,7 +509,7 @@ function Structures() {
 
 type ItemRow = { id?: string; headId: string; label: string; amount: string; dueDate: string };
 
-function StructureSheet({ structure, onClose }: { structure: FeeStructure | null; onClose: () => void }) {
+function StructureSheet({ structure, onClose, onCreated }: { structure: FeeStructure | null; onClose: () => void; onCreated: (s: FeeStructure) => void }) {
   const { term } = useApp();
   const classes = useApi<ClassRow[]>('/classes');
   const heads = useApi<FeeHead[]>('/fees/heads');
@@ -513,7 +525,11 @@ function StructureSheet({ structure, onClose }: { structure: FeeStructure | null
   useEffect(() => {
     if (!structure && items.length === 0 && heads.data?.[0]) setItems([{ headId: heads.data[0].id, label: 'Term 1', amount: '', dueDate: todayLocal() }]);
   }, [heads.data, items.length, structure]);
-  const save = useMutate((body: object) => (structure ? api(`/fees/structures/${structure.id}`, { method: 'PUT', body }) : api('/fees/structures', { method: 'POST', body })), { invalidate: ['/fees'], success: 'Fee structure saved', onSuccess: onClose });
+  const save = useMutate((body: object) => (structure ? api<FeeStructure>(`/fees/structures/${structure.id}`, { method: 'PUT', body }) : api<FeeStructure>('/fees/structures', { method: 'POST', body })), {
+    invalidate: ['/fees'],
+    success: 'Fee structure saved',
+    onSuccess: (s) => (structure ? onClose() : onCreated(s)),
+  });
   const update = (i: number, patch: Partial<ItemRow>) => setItems((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const total = items.reduce((n, i) => n + (Number(i.amount) || 0), 0);
   const valid = name.trim().length >= 2 && items.length > 0 && items.every((i) => i.headId && i.label.trim() && i.amount !== '' && Number(i.amount) >= 0 && i.dueDate);

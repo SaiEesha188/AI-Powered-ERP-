@@ -2,6 +2,8 @@
 
 import { Check, ChevronLeft, ChevronRight, Download, Plus, Save, UserCheck, UserX, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useApp } from '@/components/app/context';
 import { PageHeader } from '@/components/app/page';
@@ -182,10 +184,17 @@ function LeaveRequests() {
   const list = useApi<LeaveRequest[]>(`/leave/requests${status ? `?status=${status}` : ''}`);
   const [decide, setDecide] = useState<{ req: LeaveRequest; approve: boolean } | null>(null);
   const [note, setNote] = useState('');
+  const router = useRouter();
   const mutate = useMutate((d: { id: string; approve: boolean; note: string }) => api<LeaveRequest>(`/leave/requests/${d.id}/${d.approve ? 'approve' : 'reject'}`, { method: 'POST', body: { note: d.note || undefined } }), {
     invalidate: ['/leave', '/staff-attendance', '/timetable/cover'],
-    success: (r: LeaveRequest) => (r.status === 'approved' ? 'Leave approved; the teacher has been told' : 'Leave rejected; the teacher has been told'),
-    onSuccess: () => (setDecide(null), setNote('')),
+    onSuccess: (r: LeaveRequest) => {
+      setDecide(null);
+      setNote('');
+      if (r.status !== 'approved') return void toast.success(`Leave rejected; ${r.staffName} has been told`);
+      // Approved leave that is still ahead usually means periods to cover: offer the way there.
+      if (r.endDate < todayLocal()) return void toast.success(`Leave approved; ${r.staffName} has been told`);
+      toast.success(`Leave approved; ${r.staffName} has been told`, { duration: 10_000, action: { label: 'Arrange cover', onClick: () => router.push(coverHref(r)) } });
+    },
   });
   return (
     <>
@@ -245,6 +254,11 @@ function LeaveRequests() {
                   </Td>
                   {can('leave.approve') && (
                     <Td className="text-right">
+                      {r.status === 'approved' && r.endDate >= todayLocal() && (
+                        <Link href={coverHref(r)} className="text-[13px] font-medium text-brand hover:underline">
+                          Arrange cover
+                        </Link>
+                      )}
                       {r.status === 'pending' && (
                         <span className="inline-flex gap-1">
                           <Button size="sm" variant="outline" onClick={() => setDecide({ req: r, approve: false })}>
@@ -379,4 +393,10 @@ function LeaveTypes() {
       </CardBody>
     </Card>
   );
+}
+
+/** The cover screen on the first day of the leave that is still ahead. */
+function coverHref(r: { startDate: string }) {
+  const today = todayLocal();
+  return `/admin/timetable?tab=cover&date=${r.startDate > today ? r.startDate : today}`;
 }

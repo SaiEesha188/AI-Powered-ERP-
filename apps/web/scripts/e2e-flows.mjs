@@ -278,6 +278,7 @@ const steps = {
   async notices() {
     const page = await open();
     await login(page, `+91${state.admin}`, 'admin');
+    await go(page, '/admin/circulars');
     let d;
     if (!(await page.getByText('Annual day consent').count())) {
     await page.getByRole('button', { name: 'New circular' }).click();
@@ -327,7 +328,9 @@ const steps = {
       await d.getByRole('textbox', { name: 'Amount' }).first().fill('12000');
       await d.getByRole('textbox', { name: 'Due date' }).first().fill(new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));
       await d.getByRole('button', { name: /Save/ }).click();
-      await d.waitFor({ state: 'detached' });
+      await page.getByText(/^Assign “.*” to every student of /).waitFor();
+      await dialog(page).getByRole('button', { name: 'Assign and raise invoices' }).click();
+      await toast(page, 'new invoice');
     }
     if (await page.getByText('0 students assigned').count()) {
       await page.getByRole('button', { name: /Assign to/ }).first().click();
@@ -560,6 +563,10 @@ const steps = {
     if (await page.getByText('No slots yet').count()) {
       await page.getByRole('button', { name: 'Open slots' }).click();
       const d = dialog(page);
+      // Everyone starts ticked: clear them, then pick just Meena.
+      await d.getByRole('checkbox', { name: /Meena Teacher/ }).waitFor();
+      await d.getByRole('button', { name: 'None' }).click();
+      if (await d.getByRole('checkbox', { checked: true }).count()) throw new Error('None left teachers ticked');
       await d.getByRole('checkbox', { name: /Meena Teacher/ }).check();
       await d.getByLabel('From', { exact: true }).fill('10:00');
       await d.getByLabel('To', { exact: true }).fill('11:00');
@@ -709,6 +716,110 @@ const steps = {
     await page.getByText('Send “Sports day kit” now?').waitFor({ state: 'detached' });
     await d.getByLabel('Title').waitFor();
     await page.context().close();
+  },
+
+  // A second new school using the shortcuts: the setup guide, quick setup for classes, fees that
+  // lead straight into invoicing, and reminding class teachers about unmarked attendance.
+  async quickstart() {
+    state.quick ??= { subdomain: `q-${state.run}`, school: `Quick Start School ${state.run}`, admin: `75${state.run}01` };
+    const q = state.quick;
+    if (!q.onboarded) {
+      const p = await open();
+      await login(p, '+919000000001', 'platform');
+      await p.getByRole('button', { name: 'Onboard institute' }).click();
+      const d = dialog(p);
+      const names = d.getByLabel('Name');
+      await names.nth(0).fill(`Quick Trust ${state.run}`);
+      await names.nth(1).fill(q.school);
+      await d.getByLabel('Board').fill('CBSE');
+      await d.getByLabel('Subdomain').fill(q.subdomain);
+      await names.nth(2).fill('Ravi Office');
+      await d.getByLabel('Mobile').fill(q.admin);
+      await d.getByRole('button', { name: 'Create institute' }).click();
+      await toast(p, 'Institute created');
+      await p.context().close();
+      q.onboarded = true;
+      save();
+    }
+
+    const page = await open();
+    await login(page, `+91${q.admin}`, 'admin');
+    await page.getByText('Get your school ready').waitFor();
+    await shot(page, 'quick-guide');
+    await page.getByRole('link', { name: /Set the current academic year/ }).click();
+    await page.waitForURL(/\/admin\/years/);
+    await page.getByRole('heading', { name: 'Academic years' }).waitFor();
+    await page.waitForLoadState('networkidle');
+    if (await page.getByRole('button', { name: 'Create this year' }).count()) {
+      await page.getByRole('button', { name: 'Create this year' }).click();
+      await dialog(page).getByRole('button', { name: 'Create' }).click();
+      await toast(page, 'set as current');
+    }
+    await go(page, '/admin');
+
+    // The guide's classes step opens quick setup on an empty Classes page.
+    await page.getByRole('link', { name: /sections and subjects/ }).click();
+    await page.waitForURL(/\/admin\/classes/);
+    if (!(await page.getByRole('heading', { name: 'Class 10', exact: true }).count())) {
+      const d = dialog(page);
+      await d.getByText('Quick setup').first().waitFor();
+      await d.getByLabel('Other subjects').fill('Telugu');
+      await shot(page, 'quick-setup');
+      await d.getByRole('button', { name: 'Set up' }).click();
+      await toast(page, 'Added 10 classes, 20 sections');
+    }
+    await page.getByRole('heading', { name: 'Class 10', exact: true }).waitFor();
+    // Primary classes study EVS, upper classes Science; Telugu goes to all.
+    const c3 = page.locator('div.shadow-card').filter({ has: page.getByRole('heading', { name: 'Class 3', exact: true }) });
+    const has = async (name) => (await c3.getByText(name, { exact: true }).count()) > 0;
+    if (!(await has('EVS')) || (await has('Science')) || !(await has('Telugu'))) throw new Error('Class 3 should have EVS and Telugu but not Science');
+    const c8 = page.locator('div.shadow-card').filter({ has: page.getByRole('heading', { name: 'Class 8', exact: true }) });
+    if ((await c8.getByText('EVS', { exact: true }).count()) || !(await c8.getByText('Social Science', { exact: true }).count())) throw new Error('Class 8 should have Social Science but not EVS');
+    await shot(page, 'quick-classes');
+
+    // A new fee structure leads straight into raising its invoices.
+    await go(page, '/admin/fees?tab=structures');
+    await page.getByText(/No fee structures yet|per student/).first().waitFor();
+    if (!(await page.getByText(/per student/).count())) {
+      const heads = page.getByRole('textbox', { name: 'Head' });
+      if (!(await heads.count())) await page.getByRole('button', { name: 'Head', exact: true }).click();
+      if (!(await heads.first().inputValue())) {
+        await heads.first().fill('Tuition');
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await toast(page, 'Fee heads saved');
+      }
+      await page.getByRole('button', { name: 'New structure' }).click();
+      const d = dialog(page);
+      await d.getByRole('textbox', { name: 'Amount' }).first().fill('9000');
+      await d.getByRole('button', { name: /Save/ }).click();
+      await page.getByText(/^Assign “.*” to every student of /).waitFor();
+      await shot(page, 'quick-fees-assign');
+      await dialog(page).getByRole('button', { name: 'Later' }).click();
+    }
+
+    // Unmarked attendance: remind the class teachers (none assigned yet, so the office is told).
+    await go(page, '/admin');
+    const remind = page.getByRole('button', { name: 'Remind' });
+    if (await remind.count()) {
+      await remind.click();
+      await page.getByRole('button', { name: 'Send reminders' }).click();
+      await toast(page, 'No class teacher yet for');
+      await shot(page, 'quick-remind');
+    }
+    await page.context().close();
+
+    // Approved leave still ahead links to arranging cover (the first school's principal).
+    const pr = await open();
+    await login(pr, `+91${state.principal}`, 'admin');
+    await go(pr, '/admin/staff-attendance?tab=leave');
+    const status = pr.getByLabel('Status');
+    if (await status.count()) await status.selectOption('');
+    const arrange = pr.getByRole('link', { name: 'Arrange cover' }).first();
+    await arrange.click();
+    await pr.waitForURL(/\/admin\/timetable\?tab=cover&date=/);
+    await pr.getByText(/covered|cover/i).first().waitFor();
+    await shot(pr, 'quick-arrange-cover');
+    await pr.context().close();
   },
 
   async parent() {
